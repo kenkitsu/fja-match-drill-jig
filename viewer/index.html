@@ -92,7 +92,7 @@ dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;font-variant-numeric:tabular-nums}
 <button id="bBack" hidden>← Assembly</button>
 <button id="vIso">Iso</button><button id="vEnd">End</button><button id="vTop">Plan</button><button id="vFit">Fit</button>
 <span class="sp"></span>
-<span class="row" id="assyTog"><button id="tSec" aria-pressed="false">Section</button><button id="tKeep" aria-pressed="true">Keep-out</button><button id="tPins" aria-pressed="false">Pins</button><button id="tLoop" aria-pressed="true">Thrust loop</button><button id="tAxes" aria-pressed="true">Axes</button><button id="tPlf" aria-pressed="false">PLF fit check</button></span>
+<span class="row" id="assyTog"><button id="tSec" aria-pressed="false">Section</button><button id="tKeep" aria-pressed="true">Keep-out</button><button id="tPins" aria-pressed="false">Pins</button><button id="tLoop" aria-pressed="true">Thrust loop</button><button id="tAxes" aria-pressed="true">Axes</button><button id="tDat" aria-pressed="true">Datums</button><button id="tPlf" aria-pressed="false">PLF fit check</button></span>
 </div>
 <div id="info"></div>
 <div id="dims"></div>
@@ -184,7 +184,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <p>The drill module never takes its position from the bench. The C-bridge registers on the extrusion itself, on three datums:</p>
 <ol class="proc">
 <li><b>Y, drill axis.</b> Two hardened pads on the sled sit on the outer face of the clevis legs, in the lug band, midway between holes. On any arc two pads make the drill axis point at the centre of curvature, so holes come out radial at every radius. The anvil on the far side is coaxial with the drill.</li>
-<li><b>X and Z, index pin.</b> The bridge carries a pitch slide. On it rides the index head, whose pin drops into the nearest PLF interface (flight) hole of the clevis member. Those holes are the part's own precise pattern at 50 mm pitch, so the module's X and height come from the part, not from where the bench is.</li>
+<li><b>Z, ledge under the leg edge.</b> Under each sled pad a hardened ledge hooks under the bottom edge of the clevis legs, and the balancer lifts the module until both ledges seat. The drill bushing is a fixed distance above that ledge, so the hole's edge distance comes straight from the leg edge, the dimension that matters for the Hi-Lite joint. The Datums button shows it in the model.</li>
+<li><b>X, diamond index pin.</b> The bridge carries a pitch slide. On it rides the index head, whose pin drops into the nearest PLF interface (flight) hole of the clevis member. The pin is a diamond pin: it bears only on the sides of the hole and has flats top and bottom, so it sets X and never fights the ledge in Z.</li>
 <li><b>Pitch, from the slide.</b> With the index pin seated, the pitch slide sets the distance from that flight hole to the drill: precision cross-roller slide, 1 mm lead screw with a 100-division handwheel (0.01 mm), digital readout, and a clamp. Stroke ±30 mm covers any position, because no hole is ever more than 25 mm from a flight hole.</li>
 </ol>
 <p>Every hole is placed from its nearest flight hole rather than from the hole before it, so pitch errors never add up along a 7.5 m part, and any pitch works without new tooling. The table lists the setting for every hole.</p>
@@ -209,8 +210,8 @@ import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const RMIN=2.7,RMAX=20;
-const st={L:15,r:1000,ex:0,hole:-1,sec:false,keep:true,pins:false,loop:true,axes:true,plf:false,step:-1,hidden:{}};
-let M=null,sel=null,solo=null,lay=null,geo={},axesG=null;
+const st={L:15,r:1000,ex:0,hole:-1,sec:false,keep:true,pins:false,loop:true,axes:true,dat:true,plf:false,step:-1,hidden:{}};
+let M=null,sel=null,solo=null,lay=null,geo={},axesG=null,datG=null,datIdx=null;
 
 /* ---------- three ---------- */
 const cv=$("cv"),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
@@ -262,15 +263,29 @@ async function load(){
   loopLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0x00a862,dashSize:6,gapSize:4}));loopLine.computeLineDistances();loopLine.matrixAutoUpdate=false;
   const cone=new THREE.Mesh(new THREE.ConeGeometry(4,12,16),new THREE.MeshBasicMaterial({color:0x00a862}));cone.position.set(0,-2,z);loopLine.add(cone);assy.add(loopLine);
   axesG=new THREE.Group();axesG.matrixAutoUpdate=false;
-  const label=(t,col)=>{const c=document.createElement("canvas"),g=c.getContext("2d");c.width=320;c.height=96;g.font="700 52px Inter,system-ui,sans-serif";
-    const w=Math.min(320,g.measureText(t).width+28);g.fillStyle="rgba(255,255,255,.9)";g.fillRect(0,12,w,72);g.fillStyle=col;g.fillText(t,14,66);
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true,sizeAttenuation:false}));sp.renderOrder=999;sp.scale.set(.06,.018,1);sp.center.set(0,.5);return sp};
+  const label=(t,col,hh=.018)=>{const c=document.createElement("canvas"),g=c.getContext("2d"),F="700 52px Inter,system-ui,sans-serif";g.font=F;
+    const w=Math.ceil(g.measureText(t).width+28);c.width=w;c.height=96;g.font=F;g.fillStyle="rgba(255,255,255,.9)";g.fillRect(0,12,w,72);g.fillStyle=col;g.fillText(t,14,66);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true,sizeAttenuation:false}));sp.renderOrder=999;sp.scale.set(hh*w/96,hh,1);sp.center.set(0,.5);return sp};
   for(const [d,col,hex,t] of [[[1,0,0],"#d11a1a",0xd11a1a,"X  part"],[[0,1,0],"#0a8a3a",0x0a8a3a,"Y  radial"],[[0,0,1],"#1a4fd1",0x1a4fd1,"Z  up"]]){
     const v=new THREE.Vector3(...d),a=new THREE.ArrowHelper(v,new THREE.Vector3(),200,hex,32,16);
     a.traverse(o=>{if(o.material){o.material.depthTest=false;o.material.transparent=true}o.renderOrder=998});axesG.add(a);
     const sp=label(t,col);sp.position.copy(v.clone().multiplyScalar(212));axesG.add(sp)}
   const org=new THREE.Mesh(new THREE.SphereGeometry(5,16,12),new THREE.MeshBasicMaterial({color:0x111111,depthTest:false}));org.renderOrder=998;axesG.add(org);
   assy.add(axesG);
+  /* drill module datums: Y pads, Z ledge under the leg edge, X diamond index pin */
+  datG=new THREE.Group();datG.matrixAutoUpdate=false;datIdx=new THREE.Group();datG.add(datIdx);
+  const S=M.sec,arr=(from,to,hex,head=7)=>{const d=new THREE.Vector3(...to).sub(new THREE.Vector3(...from)),l=d.length(),a=new THREE.ArrowHelper(d.normalize(),new THREE.Vector3(...from),l,hex,head,head*.55);
+    a.traverse(o=>{if(o.material){o.material.depthTest=false;o.material.transparent=true}o.renderOrder=998});return a};
+  const tag=(t,col,p,par=datG)=>{const sp=label(t,col,.02);sp.position.set(...p);par.add(sp)};
+  for(const x of [-S.padx,S.padx]){datG.add(arr([x,-S.yface-45,S.zpin+4],[x,-S.yface,S.zpin+4],0x0a8a3a));datG.add(arr([x,-S.yface+1.5,S.zleg-40],[x,-S.yface+1.5,S.zleg],0x1a4fd1))}
+  tag("Y datum: 2 pads on leg face","#0a8a3a",[S.padx+6,-S.yface-48,S.zpin+10]);
+  tag("Z datum: ledge under leg edge","#1a4fd1",[S.padx+6,-S.yface,S.zleg-44]);
+  const ed=(S.zpin-S.zleg).toFixed(1);
+  datG.add(arr([-S.padx-18,-S.yface-2,(S.zpin+S.zleg)/2],[-S.padx-18,-S.yface-2,S.zpin],0x1a4fd1,4));datG.add(arr([-S.padx-18,-S.yface-2,(S.zpin+S.zleg)/2],[-S.padx-18,-S.yface-2,S.zleg],0x1a4fd1,4));
+  tag(`edge distance ${ed} mm, fixed by the ledge`,"#1a4fd1",[-S.padx-60,-S.yface-2,S.zleg-12]);
+  datIdx.add(arr([-28,-S.yface-14,S.zbt],[-3,-S.yface-14,S.zbt],0xd11a1a,6));datIdx.add(arr([28,-S.yface-14,S.zbt],[3,-S.yface-14,S.zbt],0xd11a1a,6));
+  tag("X datum: diamond index pin (free in Z)","#d11a1a",[8,-S.yface-16,S.zbt+22],datIdx);
+  assy.add(datG);
   $("load").remove();
   plist();steps();dlA();notes();
   route();
@@ -336,6 +351,7 @@ function update(){
   }
   rigid(lay.mod,[0,0,0],Rm,loopLine.matrix);loopLine.matrixWorldNeedsUpdate=true;
   loopLine.visible=st.loop&&st.ex===0&&vis("sled")&&!solo&&!st.plf;
+  if(datG){rigid(lay.mod,[0,0,0],Rm,datG.matrix);datG.matrixWorldNeedsUpdate=true;datIdx.position.x=flightAt(lay.mod)-lay.mod;datG.visible=st.dat&&st.ex===0&&vis("sled")&&!solo&&!st.plf}
   if(axesG){rigid(-lay.L/2,[0,-170,(M.baseTop??-83)+1],Rm,axesG.matrix);axesG.matrixWorldNeedsUpdate=true;axesG.visible=st.axes&&!solo}
   if(st.sec&&!solo){const th=thetaAt(lay.mod),n=new THREE.Vector3(-Math.cos(th),-Math.sin(th),0);clip.normal.copy(n);clip.constant=-n.dot(modPoint())}
   else{clip.normal.set(-1,0,0);clip.constant=1e9}
@@ -476,14 +492,14 @@ $("tbS").onclick=()=>{$("paneP").hidden=true;$("paneS").hidden=false;$("tbS").se
 
 /* ---------- controls ---------- */
 const tog=(id,key,after)=>$(id).onclick=()=>{st[key]=!st[key];$(id).setAttribute("aria-pressed",st[key]);update();after?.();snap()};
-tog("tSec","sec",()=>{if(st.sec)frame("end")});tog("tPlf","plf");tog("tKeep","keep");tog("tPins","pins");tog("tLoop","loop");tog("tAxes","axes");
+tog("tSec","sec",()=>{if(st.sec)frame("end")});tog("tPlf","plf");tog("tKeep","keep");tog("tPins","pins");tog("tLoop","loop");tog("tAxes","axes");tog("tDat","dat");
 for(const [id,k] of [["ll","L"],["rr","r"],["ex","ex"],["hh","hole"]])$(id).addEventListener("input",e=>{st[k]=+e.target.value;update();snap()});
 
 /* ---------- notes ---------- */
 function notes(){
   $("holdL").innerHTML=[["Fairing datum","Both members end in clevis-type PLF interfaces, like the hollow-form FJA: a 0.95 in slot that takes the 0.94 in PLF frame blade, pinned through one row of holes. The jig uses the same interface: tooling tangs that copy the PLF blade go into those clevises and are pinned through the flight holes, so the match-drilled holes reproduce flight geometry."],["Rigid and floating tooling tangs","The upper tooling tang sits in the clevis member (green) and is rigid. The lower tooling tang sits in the tang member (blue), rides a Z-slide and locks only at zero load, so the 2.40* stack is set without pushing through the notch walls."],["Thrust loop","The drill sits in a sled bushing; the anvil sits coaxially behind the hole. Thrust runs drill, leg, tang, leg, anvil, C-bridge and back, entirely in the lug band (green dashed line in the model)."],["Radius-free module","The sled touches the clevis with two pads spaced along the arc. The drill sits on their bisector, which is radial on any arc, so the same module drills straight and curved parts."]]
     .map(([b,t])=>`<li><b>${b}</b>${t}</li>`).join("");
-  $("procL").innerHTML=[["Load the clevis member","Green clevis member onto the rigid datum tooling tangs, which go into its upper PLF clevis; interface pins through the flight holes. A 2 mm gap stays between the clevis tips and the tang holders. The tube cavity holds only the inert dummy, with clearance all round."],["Insert the tang","Blue tang slides up into the clevis slot from below, its lower PLF clevis onto the float tooling tangs. The slides are free, so nothing pushes or pulls between the members."],["Set the 2.40* stack and lock","Gauge the distance between the upper and lower tooling tangs at each station, then lock the slide. A dial on the slide must not move as the lock closes."],["Mount the drill module","Drop the index pin into the nearest flight hole, seat the two sled pads on the leg face, set the pitch slide to the table value and clamp. Pads and anvil touch only the lug band, coaxial with the hole. The anvil is spring-set; the bridge hangs from a balancer."],["Pilot drill three layers","Power-feed drill locks into the sled bushing and drills leg, tang and leg in one pass."],["Walk the module","Lift the index pin, move to the next flight hole, reseat. Temporary undersize pin in each pilot. Drill every second hole first, then fill the gaps, so the members cannot creep."],["Ream to interference size","Swap to the reamer slip bushing, ream to Hi-Lite interference size, check with go/no-go plugs. The exit bushing limits breakout burr."],["Separate, deburr, install","Open the joint, deburr between layers, clean and serialize the matched pair. Press the pins with the anvil behind each hole so the press load stays in the lug band; fit collars on the far side."]]
+  $("procL").innerHTML=[["Load the clevis member","Green clevis member onto the rigid datum tooling tangs, which go into its upper PLF clevis; interface pins through the flight holes. A 2 mm gap stays between the clevis tips and the tang holders. The tube cavity holds only the inert dummy, with clearance all round."],["Insert the tang","Blue tang slides up into the clevis slot from below, its lower PLF clevis onto the float tooling tangs. The slides are free, so nothing pushes or pulls between the members."],["Set the 2.40* stack and lock","Gauge the distance between the upper and lower tooling tangs at each station, then lock the slide. A dial on the slide must not move as the lock closes."],["Mount the drill module","Drop the diamond index pin into the nearest flight hole, seat the two sled pads on the leg face, lift with the balancer until both Z ledges sit under the leg edge, set the pitch slide to the table value and clamp. Pads and anvil touch only the lug band, coaxial with the hole. The anvil is spring-set; the bridge hangs from a balancer."],["Pilot drill three layers","Power-feed drill locks into the sled bushing and drills leg, tang and leg in one pass."],["Walk the module","Lift the index pin, move to the next flight hole, reseat. Temporary undersize pin in each pilot. Drill every second hole first, then fill the gaps, so the members cannot creep."],["Ream to interference size","Swap to the reamer slip bushing, ream to Hi-Lite interference size, check with go/no-go plugs. The exit bushing limits breakout burr."],["Separate, deburr, install","Open the joint, deburr between layers, clean and serialize the matched pair. Press the pins with the anvil behind each hole so the press load stays in the lug band; fit collars on the far side."]]
     .map(([h,t])=>`<li><b>${h}.</b> ${t}</li>`).join("");
   $("lenL").innerHTML=[["Repeat segments","The FJA members are modelled as 100 mm segments with HL holes at 12.5 + 25k mm and interface holes at 25 + 50k mm, so any length in 0.1 m steps lines up."],["Base modules","1500 × 600 mm ground tooling plates with two T-slots and a glass scale, doweled end to end. One plate carries short parts; six carry 7.5 m. On curved setups each plate is set along the arc and its stations take X, Y and yaw from the recipe."],["Interface stations","At most 500 mm apart and snapped to 50 mm, so each station's two pins land in PLF interface holes. 16 stations at 7.5 m."],["Drill module","One module walks the full length. Holes within 75 mm of a station are drilled after that station is released, or with the module turned."]]
     .map(([b,t])=>`<li><b>${b}</b>${t}</li>`).join("");

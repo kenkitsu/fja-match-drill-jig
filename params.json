@@ -44,10 +44,12 @@
     "t_hole_row_lower": 4.55
   },
   "module": {
-    "_readme": "Drill module datums and pitch control. Pads straddle the hole midway to its neighbours; the index pin drops into the nearest PLF interface (flight) hole and the pitch slide sets the drill offset from it.",
+    "_readme": "Drill module datums. Y: two pads on the clevis leg face midway between holes. Z: two ledges hooked under the clevis leg bottom edge (sets hole edge distance). X: diamond index pin in the nearest PLF interface (flight) hole; the pitch slide sets the drill offset from it.",
     "sled_pad_x_mm": 12.5,
     "pitch_slide_stroke_mm": 30.0,
-    "index_pin_clearance_mm": 0.02
+    "index_pin_clearance_mm": 0.02,
+    "z_ledge_inner_gap_mm": 1.0,
+    "diamond_land_mm": 2.0
   },
   "station": {
     "_readme": "Station mounting stack on the bench module, bottom to top: foot (T-slot clamp + X readhead), Y cross-slide rails, Y carriage (sagitta), yaw plate (rotation about the station origin). Column and Z-rail dowel and bolt to the yaw plate.",

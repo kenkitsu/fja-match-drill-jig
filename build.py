@@ -50,6 +50,8 @@ T_PC_TOP_BASE, T_PC_BOT_BASE = plf["t_slot_base_upper"], plf["t_slot_base_lower"
 T_BT, T_BB = plf["t_hole_row_upper"], plf["t_hole_row_lower"]
 BLADE_PLF = plf["plf_blade_thickness"] * 25.4
 Z_PIN = T(0, T_PIN)[1]; Y_FACE = W_OUT * 25.4
+Z_LEG = T(0, T_LEG)[1]                       # bottom edge of the clevis legs = Z datum for the drill module
+Z_LEDGE_GAP, DIAMOND_LAND = MOD["z_ledge_inner_gap_mm"], MOD["diamond_land_mm"]
 Z_BT = T(0, T_BT)[1]; Z_BB = T(0, T_BB)[1]
 Z_PCT, Z_PCB = T(0, T_PC_TOP_BASE)[1], T(0, T_PC_BOT_BASE)[1]
 ZC = T(0, (T_SLOT + T_TANG) / 2)[1]          # notch height: mid cavity (placeholder)
@@ -196,6 +198,8 @@ def sled():
     s = box(-32, 32, -50, -14, Z_PIN - 15, Z_PIN + 15)
     for x in (-PAD_X, PAD_X):  # Y datum: two hardened pads on the leg face, midway between holes
         s = s.union(box(x - 4, x + 4, -14, -Y_FACE, Z_PIN - 6.5, Z_PIN + 6.5))
+        # Z datum: hardened ledge hooked under the clevis leg's bottom edge, sets the hole's edge distance directly
+        s = s.union(box(x - 4, x + 4, -14, -(W_SLOT * 25.4 + Z_LEDGE_GAP), Z_LEG - 5, Z_LEG))
     return s.cut(ycyl(12.05, -51, -13, Z_PIN))
 
 def slip_bushing():
@@ -219,9 +223,11 @@ def index_head():  # rides the pitch slide; its pin drops into the nearest PLF i
     h = box(-15, 15, -34, -28, Z_BT - 10, Z_BT + 10).union(box(-12, 12, -28, -17, Z_BT - 12, Z_BT + 12))
     return h.cut(ycyl(D_BLADE + 0.05, -29, -16, Z_BT)).cut(box(-2.5, 2.5, -25, -20, Z_BT, Z_BT + 13))
 
-def index_pin():  # slip fit in the flight hole, lever lifts it out
+def index_pin():  # diamond pin: lands bear only in X, flats clear the hole in Z, so it never fights the Z ledge
     d = D_BLADE - IDX_CLR
     p = ycyl(d, -27, -W_PC_SLOT * 25.4 + 2, Z_BT)
+    for sg in (1, -1):
+        p = p.cut(box(-4, 4, -17, -W_PC_SLOT * 25.4 + 3, Z_BT + sg * (DIAMOND_LAND / 2) + (0 if sg > 0 else -4), Z_BT + sg * (DIAMOND_LAND / 2) + (4 if sg > 0 else 0)))
     return p.union(box(-2, 2, -24, -21, Z_BT, Z_BT + 30)).union(box(-2, 2, -24, -10, Z_BT + 26, Z_BT + 30))
 
 def drill_unit():
@@ -402,7 +408,7 @@ for L, R, nm, lab, only in [(L_MAX, None, f"ASSY_straight_{L_MAX:.0f}mm", f"Jig 
         assembly(L, R, nm, only).export(f"{OUT}/step/{nm}.step"); print("assy", nm, flush=True)
     if os.path.exists(f"{OUT}/step/{nm}.step"): assys.append([lab, nm + ".step"])
 
-json.dump(dict(sec=dict(clevis=CLEVIS, tang=TANG, tt=[TT, Z_PCT + 1.4, 129, -2, Z_PCB - 1.4], zbt=Z_BT, zbb=Z_BB, zpin=Z_PIN, zc=ZC, cav=[Z_CAV0, Z_CAV1]), geoms=geoms, parts=cat, assemblies=assys, seg=SEG, pitch=PITCH, zpin=Z_PIN,
+json.dump(dict(sec=dict(clevis=CLEVIS, tang=TANG, tt=[TT, Z_PCT + 1.4, 129, -2, Z_PCB - 1.4], zbt=Z_BT, zbb=Z_BB, zpin=Z_PIN, zleg=Z_LEG, yface=Y_FACE, padx=PAD_X, zc=ZC, cav=[Z_CAV0, Z_CAV1]), geoms=geoms, parts=cat, assemblies=assys, seg=SEG, pitch=PITCH, zpin=Z_PIN,
                base=[BASE_L, BASE_W], baseTop=BASE_TOP, stationPitch=STATION_PITCH, lmax=L_MAX),
           open(f"{OUT}/model.json", "w"), separators=(",", ":"))
 print("ok")
