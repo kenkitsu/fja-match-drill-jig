@@ -30,6 +30,12 @@ SEG, PITCH, D_PIN, BLADE_PITCH, D_BLADE = g["segment_mm"], g["hl_pitch_mm"], g["
 BASE_L, BASE_W = g["base_module_mm"]
 STATION_PITCH, L_MAX = g["station_pitch_max_mm"], g["length_max_mm"]
 ARCS, ARC_L = g["arc_radii_mm"], g["arc_length_mm"]
+MOD, STN = PRM["module"], PRM["station"]
+PAD_X, SLIDE_STROKE, IDX_CLR = MOD["sled_pad_x_mm"], MOD["pitch_slide_stroke_mm"], MOD["index_pin_clearance_mm"]
+H_FOOT, H_RAIL, H_CARR, H_YAW = STN["foot_mm"], STN["rail_mm"], STN["carriage_mm"], STN["yaw_plate_mm"]
+Y_STROKE, TSLOT_Y = STN["y_stroke_mm"], STN["t_slot_y_mm"]
+STATION_FLOOR = -45.0                                   # underside of column and Z-rail (yaw plate top)
+BASE_TOP = STATION_FLOOR - (H_FOOT + H_RAIL + H_CARR + H_YAW)
 
 def T(y_in, t_in):  # (half-width in, depth from top in) -> (Y, Z) mm, Z=0 at tang blade tip
     return (y_in * 25.4, (5.0 - t_in) * 25.4)
@@ -148,19 +154,48 @@ def z_rail():
 def column():
     return box(-20, 20, 48, 78, -45, 145).union(box(-28, 28, 40, 86, -45, -38))
 
-def base_module():
-    b = box(-BASE_L/2, BASE_L/2, -BASE_W/2, BASE_W/2, -65, -45)
-    pts = [cq.Solid.makeCylinder(5, 30, V(x, y, -70), V(0, 0, 1))
+def base_module():  # bench module: ground top, 2 T-slots along X, glass scale in a groove, tapped grid, joint dowels
+    z0 = BASE_TOP
+    b = box(-BASE_L/2, BASE_L/2, -BASE_W/2, BASE_W/2, z0 - 20, z0)
+    pts = [cq.Solid.makeCylinder(5, 30, V(x, y, z0 - 25), V(0, 0, 1))
            for x in [-675 + 150 * i for i in range(10)] for y in (-225, -75, 75, 225)]
     b = b.cut(cq.Workplane().add(cq.Compound.makeCompound(pts)))
     for xx in (-BASE_L/2 + 60, BASE_L/2 - 60):  # alignment dowel bores at module joints
-        b = b.cut(cq.Workplane().add(cq.Solid.makeCylinder(6, 30, V(xx, 0, -70), V(0, 0, 1))))
-    return b
+        b = b.cut(cq.Workplane().add(cq.Solid.makeCylinder(6, 30, V(xx, -150, z0 - 25), V(0, 0, 1))))
+    for y in TSLOT_Y:  # T-slots: 14 mm throat, 24 mm undercut
+        b = b.cut(box(-BASE_L/2 - 1, BASE_L/2 + 1, y - 7, y + 7, z0 - 9, z0 + 1)).cut(box(-BASE_L/2 - 1, BASE_L/2 + 1, y - 12, y + 12, z0 - 16, z0 - 9))
+    b = b.cut(box(-BASE_L/2 + 20, BASE_L/2 - 20, -64, -52, z0 - 4, z0 + 1))      # scale groove
+    return b.union(box(-BASE_L/2 + 25, BASE_L/2 - 25, -62, -54, z0 - 4, z0 - 1.5))  # glass scale (X datum along the module)
+
+def station_foot():  # clamps in the T-slots; readhead over the module scale gives X; carries the Y rails
+    z0 = BASE_TOP; z1 = z0 + H_FOOT
+    f = box(-55, 55, -70, 70 + Y_STROKE + 10, z0, z1)
+    for y in TSLOT_Y:
+        for x in (-47, 47):
+            f = f.union(cq.Workplane().add(cq.Solid.makeCylinder(8, 6, V(x, y, z1), V(0, 0, 1))))     # T-bolt heads
+    for x in (-30, 30):
+        f = f.union(box(x - 8, x + 8, -65, 65 + Y_STROKE + 10, z1, z1 + H_RAIL))                      # Y guide rails
+    f = f.union(box(-15, 15, -70, -48, z1, z1 + 10))                                                 # X readhead + display
+    yb = 70 + Y_STROKE
+    f = f.union(box(-14, 14, yb, yb + 10, z1, z1 + 26))                                              # micrometer block
+    return f.union(ycyl(32, yb + 10, yb + 18, z1 + 16)).union(box(-12, 12, yb - 2, yb, z1 + H_RAIL, z1 + 26))  # handwheel
+
+def y_carriage():  # rides the Y rails; set to the recipe sagitta with the micrometer, then clamped
+    z0 = BASE_TOP + H_FOOT + H_RAIL
+    return box(-40, 40, -45, 122, z0, z0 + H_CARR).union(box(-10, 10, 112, 122, z0, z0 + H_CARR + 6))
+
+def yaw_plate():  # turns about the station origin (FJA centre plane), tangent screw + vernier, 4 clamp bolts in arc slots
+    z0 = STATION_FLOOR - H_YAW
+    p = box(-40, 40, -45, 100, z0, STATION_FLOOR)
+    for x, y in ((-33, -38), (33, -38), (-33, 93), (33, 93)):
+        p = p.union(cq.Workplane().add(cq.Solid.makeCylinder(4.5, 4, V(x, y, STATION_FLOOR), V(0, 0, 1))))
+    p = p.union(box(-40, -20, 100, 106, z0, STATION_FLOOR))                       # vernier arc segment
+    return p.cut(cq.Workplane().add(cq.Solid.makeCylinder(6, 4, V(0, 0, STATION_FLOOR - 3), V(0, 0, 1))))  # pivot mark
 
 def sled():
     s = box(-32, 32, -50, -14, Z_PIN - 15, Z_PIN + 15)
-    for x in (-25, 25):
-        s = s.union(box(x - 5, x + 5, -14, -Y_FACE, Z_PIN - 6.5, Z_PIN + 6.5))
+    for x in (-PAD_X, PAD_X):  # Y datum: two hardened pads on the leg face, midway between holes
+        s = s.union(box(x - 4, x + 4, -14, -Y_FACE, Z_PIN - 6.5, Z_PIN + 6.5))
     return s.cut(ycyl(12.05, -51, -13, Z_PIN))
 
 def slip_bushing():
@@ -173,6 +208,21 @@ def anvil():
 def bridge():
     b = box(-20, 20, -50, -40, Z_PIN + 15, 165).union(box(-20, 20, -50, 60, 155, 165)).union(box(-20, 20, 50, 60, Z_PIN - 9, 165))
     return b.union(cq.Workplane().add(cq.Solid.makeTorus(10, 2.5, V(0, 5, 172), V(1, 0, 0))))
+
+def pitch_rail():  # on the bridge: precision X slide, lead screw 1 mm/rev with 100-division handwheel, digital readout
+    r = box(-45, 45, -40, -34, Z_BT - 10, Z_BT + 10)
+    r = r.union(cq.Workplane().add(cq.Solid.makeCylinder(4, 125, V(-45, -31, Z_BT + 16), V(1, 0, 0))))
+    r = r.union(cq.Workplane().add(cq.Solid.makeCylinder(16, 8, V(80, -31, Z_BT + 16), V(1, 0, 0))))
+    return r.union(box(40, 78, -48, -38, Z_BT - 10, Z_BT + 8))
+
+def index_head():  # rides the pitch slide; its pin drops into the nearest PLF interface (flight) hole = X and Z datum
+    h = box(-15, 15, -34, -28, Z_BT - 10, Z_BT + 10).union(box(-12, 12, -28, -17, Z_BT - 12, Z_BT + 12))
+    return h.cut(ycyl(D_BLADE + 0.05, -29, -16, Z_BT)).cut(box(-2.5, 2.5, -25, -20, Z_BT, Z_BT + 13))
+
+def index_pin():  # slip fit in the flight hole, lever lifts it out
+    d = D_BLADE - IDX_CLR
+    p = ycyl(d, -27, -W_PC_SLOT * 25.4 + 2, Z_BT)
+    return p.union(box(-2, 2, -24, -21, Z_BT, Z_BT + 30)).union(box(-2, 2, -24, -10, Z_BT + 26, Z_BT + 30))
 
 def drill_unit():
     d = ycyl(36, -150, -64, Z_PIN).union(ycyl(18, -64, -57, Z_PIN)).union(box(-12, 12, -140, -95, Z_PIN + 18, Z_PIN + 40))
@@ -199,7 +249,13 @@ PARTS = [
  dict(id="base_module", name="Base module 1500 × 600", kind="base", col="#aeb6c2", exp=[0,0,-190], grp="Frame", mat="Cast Al tooling plate",
       note="Modules dowel together end to end: 1 for short parts, 6 for 7.5 m. For curved setups each module follows the arc."),
  dict(id="column", name="Datum column", kind="station", col="#7d8796", exp=[0,110,0], grp="Frame", mat="Steel",
-      note="Carries the datum tooling tang; bolted to the base grid at the recipe position."),
+      note="Carries the datum tooling tang. Two dowels (one round, one diamond) and four M10 bolts into the yaw plate, so it never moves relative to its Z-rail."),
+ dict(id="station_foot", name="Station foot + Y rails", kind="foot", col="#6b7583", exp=[0,0,-150], grp="Frame", mat="Steel, ground",
+      note="Clamps in the bench T-slots with four T-bolts. Its readhead over the module's glass scale sets X to the recipe value; carries the Y cross-slide rails, micrometer and handwheel."),
+ dict(id="y_carriage", name="Y carriage (sagitta)", kind="yslide", col="#8f99a6", exp=[0,0,-120], grp="Frame", mat="Steel",
+      note="Slides on the foot's rails across the bench; set to the recipe Y (sagitta) with the micrometer and digital readout, then clamped."),
+ dict(id="yaw_plate", name="Yaw plate", kind="station", col="#a3acb8", exp=[0,0,-95], grp="Frame", mat="Steel",
+      note="Turns about a pivot under the FJA centre plane, so rotation never shifts the part. Set with a tangent screw and vernier, then clamped with four bolts in arc slots."),
  dict(id="datum_tang", name="Datum tooling tang (rigid)", kind="station", col="#5d6775", exp=[0,0,120], grp="Interface stations", mat="Tool steel",
       note="Simulates the upper PLF frame blade: 0.18 in thick, same depth and hole pattern. Goes into the clevis's PLF clevis, located only by the interface pins."),
  dict(id="pin_top", name="Interface pin, upper", kind="spin", col="#c9a227", exp=[0,-80,120], grp="Interface stations", mat="Hardened steel",
@@ -211,21 +267,28 @@ PARTS = [
  dict(id="z_slide", name="Z-slide carriage + lock", kind="station", col="#8a93a1", exp=[0,0,-130], grp="Interface stations", mat="Steel",
       note="Free in Z while seating, then locked with a dial showing no movement."),
  dict(id="z_rail", name="Z-slide rail block", kind="station", col="#9aa3af", exp=[0,0,-160], grp="Interface stations", mat="Steel",
-      note="Bolts to the base grid at the recipe position for the radius."),
+      note="Dowelled and bolted to the yaw plate next to the column."),
  dict(id="sled", name="Bushing sled, 2 chord pads", kind="module", col="#ff6a1a", exp=[0,-90,0], grp="Drill module", mat="Steel, hardened pads",
-      note="Two pads on the arc keep the drill axis radial at any radius. Contacts only the lug band."),
+      note="Y datum: two hardened pads on the clevis leg face, midway between holes, keep the drill axis radial at any radius. Contacts only the lug band."),
  dict(id="slip_bushing", name="Slip bushing", kind="module", col="#d9b44a", exp=[0,-150,0], grp="Drill module", mat="Hardened steel",
       note="Swap drill and ream bushings; size to pilot and final hole."),
  dict(id="anvil", name="Thrust anvil + exit bushing", kind="module", col="#e0701f", exp=[0,90,0], grp="Drill module", mat="Hardened steel",
       note="Coaxial with the drill so thrust stays in the lug band; spring-set contact."),
  dict(id="bridge", name="Module C-bridge", kind="module", col="#c75a12", exp=[0,0,140], grp="Drill module", mat="Al / steel",
-      note="Closes the thrust loop over the blade; hangs from a balancer."),
+      note="Closes the thrust loop over the blade; hangs from a balancer. Carries the pitch slide, so the drill position comes from the index pin, not from the bench."),
+ dict(id="pitch_rail", name="Pitch slide, screw + readout", kind="module", col="#a0451a", exp=[0,-60,60], grp="Drill module", mat="Steel, cross-roller slide",
+      note="Sets the drill offset from the index pin: lead screw 1 mm/rev, 0.01 mm handwheel, digital readout, clamp. Stroke ±30 mm covers any offset to the nearest flight hole (50 mm pitch)."),
+ dict(id="index_head", name="Index head (on pitch slide)", kind="index", col="#d46a1a", exp=[0,-80,80], grp="Drill module", mat="Hardened steel",
+      note="Rides the pitch slide; holds the index pin opposite the nearest PLF interface hole."),
+ dict(id="index_pin", name="Index pin", kind="index", col="#c9a227", exp=[0,-110,80], grp="Drill module", mat="Hardened steel, ground",
+      note="Slip fit in the PLF interface (flight) hole: fixes the module in X and Z on the part's own hole pattern, so pitch errors never add up."),
  dict(id="drill", name="Drill unit (reference)", kind="module", col="#2f3540", exp=[0,-230,0], grp="Drill module", mat="Reference only",
       note="Power-feed drill envelope for clearance only."),
 ]
 FUNCS = dict(hl_pin=hl_pin, hl_collar=hl_collar, base_module=base_module, column=column, datum_tang=datum_tang,
              pin_top=lambda: interface_pin(Z_BT), float_tang=float_tang, pin_bot=lambda: interface_pin(Z_BB),
-             z_slide=z_slide, z_rail=z_rail, sled=sled, slip_bushing=slip_bushing, anvil=anvil, bridge=bridge, drill=drill_unit)
+             z_slide=z_slide, z_rail=z_rail, sled=sled, station_foot=station_foot, y_carriage=y_carriage, yaw_plate=yaw_plate,
+             pitch_rail=pitch_rail, index_head=index_head, index_pin=index_pin, slip_bushing=slip_bushing, anvil=anvil, bridge=bridge, drill=drill_unit)
 
 def step(w, path):
     cq.exporters.export(w, path, exportType="STEP")
@@ -292,6 +355,9 @@ def layout(L):
     mod = min(ok, key=lambda x: abs(x - L / 5)) if ok else 0
     return hl, st, bases, mod
 
+def nearest_flight(x):  # PLF interface (flight) holes sit at 25 + 50k
+    return round((x - 25) / BLADE_PITCH) * BLADE_PITCH + 25
+
 def loc(s, R):
     if R is None:
         return cq.Location(V(s, 0, 0))
@@ -310,10 +376,19 @@ def assembly(L, R, name, only=None):
             w = member(p["id"], L, R)
             a.add(w, name=p["id"], color=col(p)); continue
         w = objs[p["id"]]
-        xs = {"hole": hl, "station": st, "spin": [s + d for s in st for d in (-25, 25)], "base": bases, "module": [mod]}[k]
+        if k in ("foot", "yslide"):  # on the bench module, not rotated with the part: X along the module scale, Y = sagitta
+            locs = []
+            for s in st:
+                sb = min(bases, key=lambda b: abs(s - b))
+                xl, yl = (s - sb, 0.0) if R is None else (R * math.sin((s - sb) / R), R * (1 - math.cos((s - sb) / R)))
+                locs.append(loc(sb, R) * cq.Location(V(xl, yl if k == "yslide" else 0.0, 0)))
+        else:
+            xs = {"hole": hl, "station": st, "spin": [s + d for s in st for d in (-25, 25)], "base": bases, "module": [mod],
+                  "index": [nearest_flight(mod)]}[k]
+            locs = [loc(s, R) for s in xs]
         sub = cq.Assembly(name=p["id"])
-        for i, s in enumerate(xs):
-            sub.add(w, name=f"{p['id']}_{i+1}", loc=loc(s, R), color=col(p))
+        for i, lc in enumerate(locs):
+            sub.add(w, name=f"{p['id']}_{i+1}", loc=lc, color=col(p))
         a.add(sub)
     return a
 

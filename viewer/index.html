@@ -153,7 +153,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <section>
 <h2>How the jig works</h2>
 <p class="lead">The jig locates both extrusions only through their PLF clevis interfaces, using tooling tangs that copy the PLF frame blade, closes every drilling load in a short loop through the lug band, and never touches the notch zone. One drill module works at every radius; only the interface stations move, set from a recipe.</p>
-<nav class="toc"><a href="#n-sec">Cross-section</a><a href="#n-hold">Holding the joint</a><a href="#n-proc">Process</a><a href="#n-len">Length up to 7.5 m</a><a href="#n-rad">Radius recipe</a><a href="#n-beds">Fixed beds vs adjustable</a><a href="#n-notch">Notch rules</a><a href="#n-parts">Parts</a><a href="#n-open">Open questions</a></nav>
+<nav class="toc"><a href="#n-sec">Cross-section</a><a href="#n-hold">Holding the joint</a><a href="#n-proc">Process</a><a href="#n-len">Length up to 7.5 m</a><a href="#n-mod">Module datum and pitch</a><a href="#n-bench">Station on the bench</a><a href="#n-rad">Radius recipe</a><a href="#n-beds">Fixed beds vs adjustable</a><a href="#n-notch">Notch rules</a><a href="#n-parts">Parts</a><a href="#n-open">Open questions</a></nav>
 </section>
 <section id="n-sec"><h2>Cross-section</h2><p>Both members end in clevis-type PLF interfaces, like the hollow-form FJA in EBAD's photo: the PLF frame blade goes into a 0.95 in slot and is pinned through. In the jig, tooling tangs that copy that blade take its place. Between them, the clevis member sits on top with an open slot reaching up to the shoulders. The slot above the tang is the expanding-tube cavity, and its walls carry the notches: that band is the keep-out. The tang enters from below and the pins pass low through legs and tang, so all jig contact sits in the lug band under the cavity.</p><div class="secfig"><svg id="secSvg" role="img" aria-label="FJA cross-section with jig contact zones"></svg></div></section>
 <section id="n-hold"><h2>Holding the joint</h2><ul class="cols" id="holdL"></ul></section>
@@ -163,11 +163,33 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <ul class="cols" id="lenL"></ul>
 <div class="figs" id="lenF"></div>
 </section>
+<section id="n-bench"><h2>How a station is fixed to the bench</h2>
+<p>The bench is a row of 1500 × 600 mm ground tooling plates, doweled end to end. Each plate has two T-slots along its length and a glass scale set in a groove beside them, so every plate carries its own X datum. A station is one stack, bottom to top:</p>
+<ol class="proc">
+<li><b>Foot.</b> Four T-bolts clamp it in the two slots. A readhead on the foot reads the plate's glass scale, so X is set to the recipe value to 0.01 mm, then the bolts are torqued. The foot carries two Y guide rails, a micrometer and a handwheel.</li>
+<li><b>Y carriage.</b> Runs on those rails across the plate. The micrometer and its digital readout set the recipe Y (the sagitta of the arc at that station), then the carriage is clamped. Stroke 0 to 170 mm.</li>
+<li><b>Yaw plate.</b> Turns on a pivot that sits exactly under the FJA centre plane at the station, so turning it never moves the part sideways. A tangent screw and vernier set the recipe angle to 0.01°, then four bolts in arc slots clamp it.</li>
+<li><b>Column and Z-rail.</b> Each has one round and one diamond dowel plus four M10 bolts into the yaw plate. They never move relative to each other, so a station is a fixed unit and only its X, Y and yaw change between radii.</li>
+</ol>
+<p>All three settings are read from scales, not from marks on the bench, and each is clamped separately, so a station can be reset to another radius in a few minutes and comes back to the same place.</p>
+</section>
 <section id="n-rad"><h2>Radius recipe</h2>
-<p>The FJA bends in its own plane, so every station stays at one height and only slides and rotates on the flat base. Holes run radially through the 0.66 in clevis; the two chord pads on the drill module put the drill on the perpendicular bisector of a chord, which on an arc always points at the centre. The table uses the length and radius set in the model.</p>
-<div class="inp"><label>Chord-pad span, mm<input type="number" id="a" value="50" min="10" max="300" step="5"></label><label>Fit tolerance, mm<input type="number" id="t" value="0.1" min="0.01" max="2" step="0.01"></label></div>
+<p>The radius comes from where the stations stand, not from a curved bed. For a curved part each plate is set along the arc, and every station on it gets three numbers: X along the plate's scale, Y on the cross-slide, and the yaw angle, all measured from that plate's centre. Straight parts use Y = 0 and yaw = 0. The stations only bring the tooling tangs to the part's free shape: the part is pinned at zero load and the stations lock where it sits. The FJA bends in its own plane, so every station stays at one height and only slides and rotates on the flat base. Holes run radially through the 0.66 in clevis; the two chord pads on the drill module put the drill on the perpendicular bisector of a chord, which on an arc always points at the centre. The table uses the length and radius set in the model.</p>
+<div class="inp"><label>Chord-pad span, mm<input type="number" id="a" value="25" min="10" max="300" step="5"></label><label>Fit tolerance, mm<input type="number" id="t" value="0.1" min="0.01" max="2" step="0.01"></label></div>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table id="recipe"></table></div>
+</section>
+<section id="n-mod"><h2>How the drill module finds its datum</h2>
+<p>The drill module never takes its position from the bench. The C-bridge registers on the extrusion itself, on three datums:</p>
+<ol class="proc">
+<li><b>Y, drill axis.</b> Two hardened pads on the sled sit on the outer face of the clevis legs, in the lug band, midway between holes. On any arc two pads make the drill axis point at the centre of curvature, so holes come out radial at every radius. The anvil on the far side is coaxial with the drill.</li>
+<li><b>X and Z, index pin.</b> The bridge carries a pitch slide. On it rides the index head, whose pin drops into the nearest PLF interface (flight) hole of the clevis member. Those holes are the part's own precise pattern at 50 mm pitch, so the module's X and height come from the part, not from where the bench is.</li>
+<li><b>Pitch, from the slide.</b> With the index pin seated, the pitch slide sets the distance from that flight hole to the drill: precision cross-roller slide, 1 mm lead screw with a 100-division handwheel (0.01 mm), digital readout, and a clamp. Stroke ±30 mm covers any position, because no hole is ever more than 25 mm from a flight hole.</li>
+</ol>
+<p>Every hole is placed from its nearest flight hole rather than from the hole before it, so pitch errors never add up along a 7.5 m part, and any pitch works without new tooling. The table lists the setting for every hole.</p>
+<div class="inp"><label>Hole pitch, mm<input type="number" id="pp" value="25" min="5" max="200" step="0.5"></label><label>First hole at, mm<input type="number" id="p0" value="12.5" step="0.5"></label></div>
+<div class="figs" id="pfigs"></div>
+<div class="scroll"><table id="ptbl"></table></div>
 </section>
 <section id="n-beds"><h2>Fixed curved beds vs adjustable stations</h2>
 <p>A rigid bed fits only one curvature within tolerance; a part forced onto the wrong one is bent through its notch walls. Adjustable stations plus one radius-free drill module cover straight to 2.7 m with one kit.</p>
@@ -263,16 +285,25 @@ function rigid(s,e,Rm,out){
   const th=s/Rm;
   return out.premultiply(new THREE.Matrix4().makeTranslation(-s,-Rm,0)).premultiply(new THREE.Matrix4().makeRotationZ(th)).premultiply(new THREE.Matrix4().makeTranslation(0,Rm,0));
 }
+const flightAt=x=>Math.round((x-25)/50)*50+25;
+/* station on its bench module: X along the module scale, Y = sagitta on the cross-slide, yaw = arc angle from the module centre */
+function benchSet(s,Rm){const sb=lay.bases.reduce((a,b)=>Math.abs(s-b)<Math.abs(s-a)?b:a,lay.bases[0]),d=s-sb;
+  return isFinite(Rm)?{b:lay.bases.indexOf(sb),sb,x:Rm*Math.sin(d/Rm),y:Rm*(1-Math.cos(d/Rm)),yaw:d/Rm*180/Math.PI}:{b:lay.bases.indexOf(sb),sb,x:d,y:0,yaw:0}}
+function place(kind,Rm){
+  if(kind==="foot"||kind==="yslide")return lay.stn.map(s=>{const q=benchSet(s,Rm);return [q.sb,q.x,kind==="yslide"?q.y:0]});
+  const xs={seg:lay.segs,hole:lay.hl,station:lay.stn,spin:lay.spin,base:lay.bases,module:[lay.mod],index:[flightAt(lay.mod)]}[kind];
+  return xs.map(s=>[s,0,0]);
+}
 function modPoint(){const Rm=R(),s=lay.mod,th=thetaAt(s);return isFinite(Rm)?new THREE.Vector3(Rm*Math.sin(th),Rm-Rm*Math.cos(th),M.zpin):new THREE.Vector3(s,0,M.zpin)}
-const qty=(p,l)=>({seg:1,hole:l.hl.length,station:l.stn.length,spin:l.spin.length,base:l.bases.length,module:1}[p.kind]);
+const qty=(p,l)=>({seg:1,hole:l.hl.length,station:l.stn.length,foot:l.stn.length,yslide:l.stn.length,spin:l.spin.length,base:l.bases.length,module:1,index:1}[p.kind]);
 
-const STEPVIS=[["clevis","tube","column","datum_tang","pin_top","base_module","z_rail","z_slide","float_tang"],["tang","pin_bot"],[],["sled","slip_bushing","anvil","bridge"],["drill"],[],[],["hl_pin","hl_collar"]];
-const MODIDS=["sled","slip_bushing","anvil","bridge","drill"];
+const STEPVIS=[["clevis","tube","column","datum_tang","pin_top","base_module","station_foot","y_carriage","yaw_plate","z_rail","z_slide","float_tang"],["tang","pin_bot"],[],["sled","slip_bushing","anvil","bridge","pitch_rail","index_head","index_pin"],["drill"],[],[],["hl_pin","hl_collar"]];
+const MODIDS=["sled","slip_bushing","anvil","bridge","drill","pitch_rail","index_head","index_pin"];
 function vis(id){
   if(id==="keepout")return st.keep&&!st.hidden.clevis&&(st.step<0||st.step<7);
   if(st.hidden[id])return false;
   if(id.startsWith("plf_"))return st.plf;
-  if(st.plf&&["datum_tang","float_tang","column","z_slide","z_rail",...MODIDS].includes(id))return false;
+  if(st.plf&&["datum_tang","float_tang","column","z_slide","z_rail","station_foot","y_carriage","yaw_plate",...MODIDS].includes(id))return false;
   if(id==="hl_pin"||id==="hl_collar")return st.step>=0?st.step===7:st.pins;
   if(st.step<0)return true;
   if(st.step===7&&MODIDS.includes(id))return false;
@@ -287,10 +318,9 @@ function update(){
   const Rm=R(),k=st.ex/100,m4=new THREE.Matrix4();
   $("hh").max=Math.max(0,lay.ok.length-1);if(st.hole<0||st.hole>lay.ok.length-1){st.hole=Math.floor(lay.ok.length*.4);lay=layout(st.L/10)}$("hh").value=st.hole;
   for(const {p,im} of inst){
-    const xs={seg:lay.segs,hole:lay.hl,station:lay.stn,spin:lay.spin,base:lay.bases,module:[lay.mod]}[p.kind];
-    const e=p.exp.map(v=>v*k);
-    im.count=Math.min(xs.length,im.instanceMatrix.count);
-    for(let i=0;i<im.count;i++)im.setMatrixAt(i,rigid(xs[i],e,Rm,m4));
+    const e=p.exp.map(v=>v*k),pl=place(p.kind,Rm);
+    im.count=Math.min(pl.length,im.instanceMatrix.count);
+    for(let i=0;i<im.count;i++){const [s,dx,dy]=pl[i];im.setMatrixAt(i,rigid(s,[e[0]+dx,e[1]+dy,e[2]],Rm,m4))}
     im.instanceMatrix.needsUpdate=true;im.visible=vis(p.id);
   }
   rigid(lay.mod,[0,0,0],Rm,loopLine.matrix);loopLine.matrixWorldNeedsUpdate=true;
@@ -441,9 +471,9 @@ for(const [id,k] of [["ll","L"],["rr","r"],["ex","ex"],["hh","hole"]])$(id).addE
 function notes(){
   $("holdL").innerHTML=[["Fairing datum","Both members end in clevis-type PLF interfaces, like the hollow-form FJA: a 0.95 in slot that takes the 0.94 in PLF frame blade, pinned through one row of holes. The jig uses the same interface: tooling tangs that copy the PLF blade go into those clevises and are pinned through the flight holes, so the match-drilled holes reproduce flight geometry."],["Rigid and floating tooling tangs","The upper tooling tang sits in the clevis member (green) and is rigid. The lower tooling tang sits in the tang member (blue), rides a Z-slide and locks only at zero load, so the 2.40* stack is set without pushing through the notch walls."],["Thrust loop","The drill sits in a sled bushing; the anvil sits coaxially behind the hole. Thrust runs drill, leg, tang, leg, anvil, C-bridge and back, entirely in the lug band (green dashed line in the model)."],["Radius-free module","The sled touches the clevis with two pads spaced along the arc. The drill sits on their bisector, which is radial on any arc, so the same module drills straight and curved parts."]]
     .map(([b,t])=>`<li><b>${b}</b>${t}</li>`).join("");
-  $("procL").innerHTML=[["Load the clevis member","Green clevis member onto the rigid datum tooling tangs, which go into its upper PLF clevis; interface pins through the flight holes. A 2 mm gap stays between the clevis tips and the tang holders. The tube cavity holds only the inert dummy, with clearance all round."],["Insert the tang","Blue tang slides up into the clevis slot from below, its lower PLF clevis onto the float tooling tangs. The slides are free, so nothing pushes or pulls between the members."],["Set the 2.40* stack and lock","Gauge the distance between the upper and lower tooling tangs at each station, then lock the slide. A dial on the slide must not move as the lock closes."],["Mount the drill module","Sled pads and anvil touch only the lug band, coaxial with the hole. The anvil is spring-set; the bridge hangs from a balancer."],["Pilot drill three layers","Power-feed drill locks into the sled bushing and drills leg, tang and leg in one pass."],["Walk the module","Temporary undersize pin in each pilot. Drill every second hole first, then fill the gaps, so the members cannot creep."],["Ream to interference size","Swap to the reamer slip bushing, ream to Hi-Lite interference size, check with go/no-go plugs. The exit bushing limits breakout burr."],["Separate, deburr, install","Open the joint, deburr between layers, clean and serialize the matched pair. Press the pins with the anvil behind each hole so the press load stays in the lug band; fit collars on the far side."]]
+  $("procL").innerHTML=[["Load the clevis member","Green clevis member onto the rigid datum tooling tangs, which go into its upper PLF clevis; interface pins through the flight holes. A 2 mm gap stays between the clevis tips and the tang holders. The tube cavity holds only the inert dummy, with clearance all round."],["Insert the tang","Blue tang slides up into the clevis slot from below, its lower PLF clevis onto the float tooling tangs. The slides are free, so nothing pushes or pulls between the members."],["Set the 2.40* stack and lock","Gauge the distance between the upper and lower tooling tangs at each station, then lock the slide. A dial on the slide must not move as the lock closes."],["Mount the drill module","Drop the index pin into the nearest flight hole, seat the two sled pads on the leg face, set the pitch slide to the table value and clamp. Pads and anvil touch only the lug band, coaxial with the hole. The anvil is spring-set; the bridge hangs from a balancer."],["Pilot drill three layers","Power-feed drill locks into the sled bushing and drills leg, tang and leg in one pass."],["Walk the module","Lift the index pin, move to the next flight hole, reseat. Temporary undersize pin in each pilot. Drill every second hole first, then fill the gaps, so the members cannot creep."],["Ream to interference size","Swap to the reamer slip bushing, ream to Hi-Lite interference size, check with go/no-go plugs. The exit bushing limits breakout burr."],["Separate, deburr, install","Open the joint, deburr between layers, clean and serialize the matched pair. Press the pins with the anvil behind each hole so the press load stays in the lug band; fit collars on the far side."]]
     .map(([h,t])=>`<li><b>${h}.</b> ${t}</li>`).join("");
-  $("lenL").innerHTML=[["Repeat segments","The FJA members are modelled as 100 mm segments with HL holes at 12.5 + 25k mm and interface holes at 25 + 50k mm, so any length in 0.1 m steps lines up."],["Base modules","1500 × 600 mm cast tooling plates, doweled end to end. One plate carries short parts; six carry 7.5 m. On curved setups each plate follows the arc."],["Interface stations","At most 500 mm apart and snapped to 50 mm, so each station's two pins land in PLF interface holes. 16 stations at 7.5 m."],["Drill module","One module walks the full length. Holes within 75 mm of a station are drilled after that station is released, or with the module turned."]]
+  $("lenL").innerHTML=[["Repeat segments","The FJA members are modelled as 100 mm segments with HL holes at 12.5 + 25k mm and interface holes at 25 + 50k mm, so any length in 0.1 m steps lines up."],["Base modules","1500 × 600 mm ground tooling plates with two T-slots and a glass scale, doweled end to end. One plate carries short parts; six carry 7.5 m. On curved setups each plate is set along the arc and its stations take X, Y and yaw from the recipe."],["Interface stations","At most 500 mm apart and snapped to 50 mm, so each station's two pins land in PLF interface holes. 16 stations at 7.5 m."],["Drill module","One module walks the full length. Holes within 75 mm of a station are drilled after that station is released, or with the module turned."]]
     .map(([b,t])=>`<li><b>${b}</b>${t}</li>`).join("");
   $("rules").innerHTML=[["Contact map","Jig contact only on the two blades and the lug band around each hole. The notch band is a keep-out with at least 2 mm clearance."],["One rigid tooling tang, one floating","No axial force across the notch while the stack is set."],["Thrust in line","Anvil coaxial with the drill; the loop never passes through the neck."],["Low clamp force","Interface pins are a slip fit sized for location, with no clamping across the clevis, not for drill thrust."],["Stations follow, never force","Stations touch, then lock; the part's free shape wins over the recipe."],["Thermal soak","Parts and jig at one temperature before locking. Over 7.5 m, aluminium on steel moves about 0.09 mm per °C."],["Inert only","No ordnance in the cavity during drilling or pin pressing."],["Verify","First article: strain gauges on the notch walls through drilling and pressing."]]
     .map(([b,t])=>`<li><b>${b}</b>${t}</li>`).join("");
@@ -474,18 +504,24 @@ function secFig(){
 }
 function notesCalc(){
   if(!M)return;lay=layout(st.L/10);secFig();
-  const Rm=R(),str=!isFinite(Rm),Rk=Rm/1000,L=st.L/10,a=+$("a").value||50,t=+$("t").value||.1,f=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):"—";
+  const Rm=R(),str=!isFinite(Rm),Rk=Rm/1000,L=st.L/10,a=+$("a").value||25,t=+$("t").value||.1,f=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):"—";
   const ang=str?0:L/Rk,sag=str?0:Rk*(1-Math.cos(ang/2))*1000,chord=str?L*1000:2*Rk*Math.sin(ang/2)*1000;
   $("lenF").innerHTML=[["",L.toFixed(1)+" m","part length"],["",lay.stn.length,"interface stations"],["",lay.bases.length,"base modules"],["",lay.hl.length,"match-drilled holes"],["acc",f(chord/1000,2)+" m","chord at this radius"]].map(([c,b,s])=>`<div class="${c}"><b>${b}</b><span>${s}</span></div>`).join("");
   const pad=str?0:(a/1000)**2/(8*Rk)*1000,tilt=str?0:Math.atan((a/1000)/(2*Rk))*180/Math.PI;
   const beds=Math.ceil((1/RMIN-1/RMAX)/(2*8*(t/1000)/(L*L)));
   $("figs").innerHTML=[["acc",f(sag,0)+" mm","sagitta over the part"],["",f(ang*180/Math.PI,1)+"°","arc angle"],["",f(pad,3)+" mm","chord-pad stand-off error, 0° tilt"],["",f(tilt,2)+"°","tilt a flat plate would give"],["acc",beds.toLocaleString(),`fixed beds for 2.7–20 m at ±${t} mm`]].map(([c,b,s])=>`<div class="${c}"><b>${b}</b><span>${s}</span></div>`).join("");
-  $("recipe").innerHTML=`<thead><tr><th>${str?"Straight":"R "+f(Rk,2)+" m"}</th><th class="n">Arc pos, mm</th><th class="n">X, mm</th><th class="n">Y, mm</th><th class="n">Rotation, °</th></tr></thead><tbody>`+lay.stn.map((s,i)=>{const th=str?0:s/Rm;return `<tr><td>Station ${i+1}</td><td class="n">${s}</td><td class="n">${f(str?s:Rm*Math.sin(th),1)}</td><td class="n">${f(str?0:Rm*(1-Math.cos(th)),2)}</td><td class="n">${f(th*180/Math.PI,3)}</td></tr>`}).join("")+"</tbody>";
+  $("recipe").innerHTML=`<thead><tr><th>${str?"Straight":"R "+f(Rk,2)+" m"}</th><th class="n">Bench module</th><th class="n">X on module scale, mm</th><th class="n">Y slide, mm</th><th class="n">Yaw, °</th></tr></thead><tbody>`+lay.stn.map((s,i)=>{const q=benchSet(s,Rm);return `<tr><td>Station ${i+1}</td><td class="n">${q.b+1}</td><td class="n">${f(q.x,2)}</td><td class="n">${f(q.y,2)}</td><td class="n">${f(q.yaw,3)}</td></tr>`}).join("")+"</tbody>";
+  const p=Math.max(5,+$("pp").value||25),x0=+$("p0").value||12.5,hs=[];
+  for(let x=x0-Math.ceil((x0+lay.L/2)/p)*p;x<lay.L/2-5;x+=p)if(x>-lay.L/2+5)hs.push(x);
+  const rows=hs.map(x=>{const fl=flightAt(x),near=lay.stn.some(s=>Math.abs(x-s)<75);return [x,fl,x-fl,near]});
+  const maxo=Math.max(0,...rows.map(r=>Math.abs(r[2])));
+  $("pfigs").innerHTML=[["",rows.length,"holes at this pitch"],["",rows.filter(r=>r[3]).length,"after releasing a station"],[maxo<=30?"acc":"",f(maxo,2)+" mm","largest slide offset (stroke ±30)"]].map(([c,b,t])=>`<div class="${c}"><b>${b}</b><span>${t}</span></div>`).join("");
+  $("ptbl").innerHTML=`<thead><tr><th>Hole</th><th class="n">Arc pos, mm</th><th class="n">Index flight hole, mm</th><th class="n">Pitch slide, mm</th><th>Note</th></tr></thead><tbody>`+rows.slice(0,40).map((r,i)=>`<tr><td>${i+1}</td><td class="n">${f(r[0],2)}</td><td class="n">${r[1]}</td><td class="n">${r[2]>=0?"+":""}${f(r[2],2)}</td><td>${r[3]?"near a station":""}</td></tr>`).join("")+(rows.length>40?`<tr><td colspan="5" class="mute">${rows.length-40} more holes follow the same rule</td></tr>`:"")+"</tbody>";
   $("cmp").innerHTML=[["Fixed curved beds",0,[["Notch safety",.35],["Radius coverage",.15],["Tooling cost",.2],["Setup time",.9]],`About ${beds.toLocaleString()} beds for the range at this length and tolerance.`],["Adjustable stations, radius-free module",1,[["Notch safety",.95],["Radius coverage",1],["Tooling cost",.75],["Setup time",.6]],"One kit from straight to 2.7 m. Each programme radius saved as a verified recipe."],["Hybrid cassettes",0,[["Notch safety",.85],["Radius coverage",.4],["Tooling cost",.55],["Setup time",.85]],"Only if one radius dominates volume."]]
     .map(([h,w,b,n])=>`<div class="opt ${w?"win":""}"><h3>${h}${w?" · recommended":""}</h3>${b.map(([l,x])=>`<div class="barr"><span>${l}</span><div><i style="width:${x*100}%"></i></div></div>`).join("")}<p class="small mute" style="font-size:13px;color:var(--mute)">${n}</p></div>`).join("");
   $("ptab").innerHTML=`<thead><tr><th>Part</th><th>Group</th><th class="n">Qty</th><th>Material</th><th>Notes</th></tr></thead><tbody>`+M.parts.map(p=>`<tr><td><a href="#part-${p.id}">${esc(p.name)}</a></td><td>${esc(p.grp)}</td><td class="n">${qty(p,lay)}</td><td>${esc(p.mat)}</td><td>${esc(p.note)}</td></tr>`).join("")+"</tbody>";
 }
-["a","t"].forEach(i=>$(i).addEventListener("input",notesCalc));
+["a","t","pp","p0"].forEach(i=>$(i).addEventListener("input",notesCalc));
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- loop & state ---------- */
