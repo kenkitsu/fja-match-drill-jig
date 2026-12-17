@@ -135,8 +135,9 @@ def float_tang():   # PLF simulator on the Z-slide: tooling tang into the lower 
     t = box(-35, 35, -TT, TT, -2, Z_PCB - 1.4).union(box(-35, 35, -14, 14, -14, -2))
     return t.cut(ycyl(D_BLADE, -15, 15, Z_BB, -25)).cut(ycyl(D_BLADE, -15, 15, Z_BB, 25))
 
-def interface_pin(z):  # through clevis flange, tooling tang, flange
-    return ycyl(D_BLADE, -8, 8, z).union(ycyl(9, -11, -8, z)).union(ycyl(3, -16, -11, z))
+def interface_pin(z):  # through clevis flange, tooling tang, flange; length follows the clevis width
+    w = W_PC_OUT * 25.4 + 0.5
+    return ycyl(D_BLADE, -w, w, z).union(ycyl(9, -w - 3, -w, z)).union(ycyl(3, -w - 8, -w - 3, z))
 
 def z_slide():
     return box(-30, 30, -22, 22, -32, -14).union(ycyl(8, 22, 40, -23)).union(ycyl(14, 40, 46, -23))
