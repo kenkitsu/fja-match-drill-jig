@@ -1,0 +1,38 @@
+{
+  "_readme": "All FJA and jig dimensions. Section values are in inches measured from the TOP of the 5.00 in profile (t_*) or as half-widths from the centre plane (half_w_*). Everything marked placeholder in CLAUDE.md is an estimate from sketches/photos. After editing, run: python build.py",
+  "general": {
+    "segment_mm": 100.0,
+    "hl_pitch_mm": 25.0,
+    "hl_pin_dia_mm": 4.76,
+    "interface_hole_pitch_mm": 50.0,
+    "interface_pin_dia_mm": 5.0,
+    "base_module_mm": [1500.0, 600.0],
+    "station_pitch_max_mm": 500.0,
+    "length_max_mm": 7500.0,
+    "arc_radii_mm": [2700, 5000, 10000, 20000],
+    "arc_length_mm": 1500.0
+  },
+  "section_in": {
+    "t_shoulder": 1.27,
+    "t_full_width": 1.64,
+    "t_slot_top": 1.86,
+    "t_tang_top": 2.68,
+    "t_leg_bottom": 3.67,
+    "t_pin": 3.18,
+    "half_w_outer": 0.33,
+    "half_w_slot": 0.16,
+    "half_w_tang": 0.155,
+    "half_w_neck": 0.09,
+    "notch_depth_mm": 1.27,
+    "notch_half_height_mm": 1.9
+  },
+  "plf_interface_in": {
+    "plf_blade_thickness": 0.18,
+    "half_w_outer": 0.195,
+    "half_w_slot": 0.095,
+    "t_slot_base_upper": 1.0,
+    "t_slot_base_lower": 4.1,
+    "t_hole_row_upper": 0.45,
+    "t_hole_row_lower": 4.55
+  }
+}

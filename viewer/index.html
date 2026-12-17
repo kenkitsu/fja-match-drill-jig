@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FJA match-drill jig lab</title>
+<meta name="claude:search" content="3D concept CAD of a match-drilling jig for a tang-and-clevis frangible joint, for parts from 0.4 m to 7.5 m. Orbit the assembly, explode it, change part length and radius, cut a section at the drill, open any single part on its own with its dimensions, and download parts and assemblies as STEP. A separate Notes tab holds the design rationale, process, station recipe calculator and open questions. Like a web CAD viewer or fixture design review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0d11);--ink:light-dark(#0b0b10,#e9edf2);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#dde1e7,#262b34);--panel:light-dark(#f4f6f8,#141821);--stage:light-dark(#e9edf1,#161b23);--hot:#ff6a1a;--ok:#00a862;--mint:light-dark(#eafaf2,#07130d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.08;margin:0 0 .4em}
+h2{font-size:clamp(24px,3vw,32px)}h3{font-size:18px}
+button,select,input{font:inherit;font-size:15px}
+button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;height:34px;accent-color:var(--hot)}
+input[type=number]{height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;width:100%;font-size:16px}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+
+<style>
+.bar{display:flex;align-items:center;gap:16px;padding:0 clamp(12px,2vw,20px);height:56px;border-bottom:1px solid var(--line);background:var(--mint)}
+.bar h1{font-size:20px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar nav{display:flex;gap:4px;margin-left:auto}
+.bar nav a{display:grid;place-items:center;min-height:40px;padding:0 16px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600}
+.bar nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="bar"><h1>FJA match-drill jig</h1><nav><a href="#model" id="nModel" aria-current="page">Model</a><a href="#notes" id="nNotes">Notes</a></nav></header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 330px;height:calc(100dvh - 56px);min-height:520px}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr);height:auto}}
+.stage{position:relative;background:var(--stage);min-height:480px}
+@media(max-width:980px){.stage{height:72dvh}}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.hud button{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px)}
+.hud button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hud .sp{flex:1}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.ctrls{position:absolute;left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 14px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+.ctrls label{font-size:13px;color:var(--mute);display:block}
+.ctrls b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+#info{position:absolute;right:12px;top:64px;width:min(280px,calc(100% - 24px));background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.15)}
+#info h3{margin:0 0 6px}
+dl.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 12px;font-size:14px}
+dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+#dims{position:absolute;left:12px;top:64px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;display:none;font-variant-numeric:tabular-nums}
+.side{border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+@media(max-width:980px){.side{border-left:0;border-top:1px solid var(--line)}}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;border-radius:0;min-height:46px;background:transparent;color:var(--mute);font-weight:600}
+.tabs button[aria-pressed=true]{color:var(--ink);background:transparent;box-shadow:inset 0 -3px var(--hot)}
+.pane{overflow:auto;padding:10px 14px 16px;flex:1}
+.grp{font:600 13px/1 Inter;color:var(--mute);margin:14px 0 6px}
+.grp:first-child{margin-top:4px}
+.pr{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pr i{width:14px;height:14px;border-radius:4px}
+.pr span{cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr small{color:var(--mute)}
+.pr button{min-height:32px;padding:0 9px;font-size:12px}
+.pr.off span{opacity:.4}.pr.sel{background:var(--panel)}
+.dl{display:grid;gap:6px;margin-top:14px}
+.dl button{text-align:left}
+.msg{font-size:13px;color:var(--mute);min-height:1.3em;margin-top:6px}
+.st{display:grid;gap:6px}
+.st button{text-align:left;display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:center;padding:8px 10px}
+.st b{font-family:"Space Grotesk"}
+#solo h2{font-size:22px;margin:4px 0}
+#solo .files{display:grid;gap:6px}
+#solo .files button{text-align:left;display:flex;justify-content:space-between;gap:8px}
+#solo .files small{color:inherit;opacity:.6}
+</style>
+<main id="vModel">
+<div class="app">
+<div class="stage">
+<canvas id="cv" aria-label="3D model"></canvas>
+<div id="load">Loading model…</div>
+<div class="hud">
+<button id="bBack" hidden>← Assembly</button>
+<button id="vIso">Iso</button><button id="vEnd">End</button><button id="vTop">Plan</button><button id="vFit">Fit</button>
+<span class="sp"></span>
+<span class="row" id="assyTog"><button id="tSec" aria-pressed="false">Section</button><button id="tKeep" aria-pressed="true">Keep-out</button><button id="tPins" aria-pressed="false">Pins</button><button id="tLoop" aria-pressed="true">Thrust loop</button><button id="tPlf" aria-pressed="false">PLF fit check</button></span>
+</div>
+<div id="info"></div>
+<div id="dims"></div>
+<div class="ctrls" id="ctrls">
+<div><label>Length <b id="lO"></b></label><input type="range" id="ll" min="4" max="75" value="15"></div>
+<div><label>Radius <b id="rO"></b></label><input type="range" id="rr" min="0" max="1000" value="1000"></div>
+<div><label>Explode <b id="exO"></b></label><input type="range" id="ex" min="0" max="100" value="0"></div>
+<div><label>Drill at <b id="hO"></b></label><input type="range" id="hh" min="0" max="10" value="0"></div>
+</div>
+</div>
+<aside class="side">
+<div class="tabs" id="sideTabs"><button id="tbP" aria-pressed="true">Parts</button><button id="tbS" aria-pressed="false">Process</button></div>
+<div class="pane" id="paneP">
+<div id="plist"></div>
+<div class="grp">Downloads</div>
+<div class="dl" id="dlA"></div>
+<div class="msg" id="msgA"></div>
+</div>
+<div class="pane" id="paneS" hidden><div class="st" id="steps"></div></div>
+<div class="pane" id="solo" hidden></div>
+</aside>
+</div>
+</main>
+
+<style>
+#vNotes{max-width:1120px;margin:0 auto;padding:clamp(20px,4vw,48px) clamp(16px,3vw,32px) 64px}
+#vNotes section{padding:28px 0;border-top:1px solid var(--line)}
+#vNotes section:first-child{border-top:0;padding-top:0}
+#vNotes p,#vNotes li{max-width:74ch}
+.lead{font-size:19px}
+.secfig{background:var(--panel);border-radius:14px;padding:12px;max-width:760px}
+#secSvg{width:100%;height:auto;display:block}
+.toc{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;margin:12px 0 0}
+.toc a{color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px;padding:0;margin:0;list-style:none}
+.cols li{border-top:3px solid var(--hot);padding-top:10px}
+.cols b{display:block;font-family:"Space Grotesk";font-size:17px}
+ol.proc{padding-left:1.3em}ol.proc li{margin:0 0 10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0}
+.figs div{background:var(--bg);padding:14px}
+.figs b{display:block;font:700 24px/1.1 "Space Grotesk"}
+.figs span{font-size:13px;color:var(--mute)}
+.figs .acc b{color:var(--hot)}
+.inp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.inp label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.opt{border:1px solid var(--line);border-radius:14px;padding:16px}
+.opt.win{border:2px solid var(--ok);background:var(--mint)}
+.barr{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.barr div{height:9px;border-radius:5px;background:var(--line)}
+.barr i{display:block;height:100%;border-radius:5px;background:var(--ink)}
+.win .barr i{background:var(--ok)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<article id="vNotes" hidden>
+<section>
+<h2>How the jig works</h2>
+<p class="lead">The jig locates both extrusions only through their PLF clevis interfaces, using tooling tangs that copy the PLF frame blade, closes every drilling load in a short loop through the lug band, and never touches the notch zone. One drill module works at every radius; only the interface stations move, set from a recipe.</p>
+<nav class="toc"><a href="#n-sec">Cross-section</a><a href="#n-hold">Holding the joint</a><a href="#n-proc">Process</a><a href="#n-len">Length up to 7.5 m</a><a href="#n-rad">Radius recipe</a><a href="#n-beds">Fixed beds vs adjustable</a><a href="#n-notch">Notch rules</a><a href="#n-parts">Parts</a><a href="#n-open">Open questions</a></nav>
+</section>
+<section id="n-sec"><h2>Cross-section</h2><p>Both members end in clevis-type PLF interfaces, like the hollow-form FJA in EBAD's photo: the PLF frame blade goes into a 0.19 in slot and is pinned through. In the jig, tooling tangs that copy that blade take its place. Between them, the clevis member sits on top with an open slot reaching up to the shoulders. The slot above the tang is the expanding-tube cavity, and its walls carry the notches: that band is the keep-out. The tang enters from below and the pins pass low through legs and tang, so all jig contact sits in the lug band under the cavity.</p><div class="secfig"><svg id="secSvg" role="img" aria-label="FJA cross-section with jig contact zones"></svg></div></section>
+<section id="n-hold"><h2>Holding the joint</h2><ul class="cols" id="holdL"></ul></section>
+<section id="n-proc"><h2>Process</h2><ol class="proc" id="procL"></ol></section>
+<section id="n-len"><h2>Length up to 7.5 m</h2>
+<p>Everything along the length is modular, so the same kit builds a 0.4 m test piece or a 7.5 m longitudinal joint.</p>
+<ul class="cols" id="lenL"></ul>
+<div class="figs" id="lenF"></div>
+</section>
+<section id="n-rad"><h2>Radius recipe</h2>
+<p>The FJA bends in its own plane, so every station stays at one height and only slides and rotates on the flat base. Holes run radially through the 0.66 in clevis; the two chord pads on the drill module put the drill on the perpendicular bisector of a chord, which on an arc always points at the centre. The table uses the length and radius set in the model.</p>
+<div class="inp"><label>Chord-pad span, mm<input type="number" id="a" value="50" min="10" max="300" step="5"></label><label>Fit tolerance, mm<input type="number" id="t" value="0.1" min="0.01" max="2" step="0.01"></label></div>
+<div class="figs" id="figs"></div>
+<div class="scroll"><table id="recipe"></table></div>
+</section>
+<section id="n-beds"><h2>Fixed curved beds vs adjustable stations</h2>
+<p>A rigid bed fits only one curvature within tolerance; a part forced onto the wrong one is bent through its notch walls. Adjustable stations plus one radius-free drill module cover straight to 2.7 m with one kit.</p>
+<div class="cmp" id="cmp"></div></section>
+<section id="n-notch"><h2>Keeping load off the notch</h2><ul class="cols" id="rules"></ul></section>
+<section id="n-parts"><h2>Parts</h2><p class="mute">Quantities for the length set in the model.</p><div class="scroll"><table class="stack" id="ptab"></table></div></section>
+<section id="n-open"><h2>Placeholders and open questions</h2>
+<p>Every placeholder is a named parameter at the top of the CAD script, so real values rebuild all parts and STEP files in under a minute.</p>
+<ol id="ask"></ol></section>
+</article>
+
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RMIN=2.7,RMAX=20;
+const st={L:15,r:1000,ex:0,hole:-1,sec:false,keep:true,pins:false,loop:true,plf:false,step:-1,hidden:{}};
+let M=null,sel=null,solo=null,lay=null,geo={};
+
+/* ---------- three ---------- */
+const cv=$("cv"),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.localClippingEnabled=true;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,1,200000);cam.up.set(0,0,1);
+const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;
+for(const sc of [scene]){sc.add(new THREE.HemisphereLight(0xffffff,0x8090a0,1.6));const d=new THREE.DirectionalLight(0xffffff,1.8);d.position.set(-.4,-.6,.9);sc.add(d);const d2=new THREE.DirectionalLight(0xffffff,.6);d2.position.set(.5,.4,.2);sc.add(d2)}
+const clip=new THREE.Plane(new THREE.Vector3(-1,0,0),1e9);
+const assy=new THREE.Group(),soloG=new THREE.Group();scene.add(assy,soloG);
+function resize(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+
+const DIRS={iso:[-.55,-.7,.45],end:[1,0,.08],top:[0,-.0001,1]};
+let lastDir="iso";
+function frame(dir=lastDir){
+  lastDir=dir;const g=solo?soloG:assy,box=new THREE.Box3();
+  g.traverseVisible(o=>{if(o.isMesh){o.computeBoundingBox?.();o.updateMatrixWorld();if(o.isInstancedMesh){for(let i=0;i<o.count;i++){const m=new THREE.Matrix4();o.getMatrixAt(i,m);const b=o.geometry.boundingBox.clone().applyMatrix4(m);box.union(b)}}else{box.union(new THREE.Box3().setFromObject(o))}}});
+  if(box.isEmpty())return;
+  if(dir==="end"&&!solo&&M){const c=modPoint();box.setFromCenterAndSize(c,new THREE.Vector3(300,300,250))}
+  const c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());
+  const r=sz.length()/2,dist=r/Math.sin(THREE.MathUtils.degToRad(cam.fov/2))*(cam.aspect<1?1.5:1.05);
+  const d=new THREE.Vector3(...DIRS[dir]).normalize();
+  if(dir==="end"&&!solo){const th=thetaAt(lay.mod);d.set(Math.cos(th),Math.sin(th),.08).normalize()}
+  cam.position.copy(c).addScaledVector(d,dist);ctl.target.copy(c);ctl.update();
+}
+$("vIso").onclick=()=>frame("iso");$("vEnd").onclick=()=>frame("end");$("vTop").onclick=()=>frame("top");$("vFit").onclick=()=>frame();
+
+/* ---------- model data ---------- */
+const dec=(b,T)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new T(u.buffer)};
+const MAXN={seg:80,hole:310,station:20,spin:40,base:8,module:1};
+const inst=[];// {p, im}
+let loopLine;
+
+async function load(){
+  const r=await fetch("model.json");const rd=r.body.getReader();let got=0,ch=[];
+  for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$("load").textContent=`Loading model… ${(got/1e6).toFixed(1)} MB`}
+  const buf=new Uint8Array(got);let o=0;for(const c of ch){buf.set(c,o);o+=c.length}
+  M=JSON.parse(new TextDecoder().decode(buf));
+  for(const k in M.geoms){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(dec(M.geoms[k].p,Float32Array),3));g.setIndex(new THREE.BufferAttribute(dec(M.geoms[k].i,Uint32Array),1));g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();geo[k]=g}
+  for(const p of M.parts){
+    p.mat3=new THREE.MeshStandardMaterial({color:p.col,metalness:p.grp==="FJA"?.35:.45,roughness:.45,side:THREE.DoubleSide,clippingPlanes:[clip]});
+    const im=new THREE.InstancedMesh(geo[p.id],p.mat3,MAXN[p.kind]);im.userData.part=p;im.frustumCulled=false;assy.add(im);inst.push({p,im});
+  }
+  const kp={id:"keepout",kind:"seg",exp:[0,0,70]};
+  const km=new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide,clippingPlanes:[clip]});
+  const kim=new THREE.InstancedMesh(geo.keepout,km,MAXN.seg);kim.frustumCulled=false;assy.add(kim);inst.push({p:kp,im:kim});
+  const z=M.zpin;
+  const pts=[[-60,z],[30,z],[55,z],[55,160],[-45,160],[-45,z+8],[-57,z+8]].map(([y,zz])=>new THREE.Vector3(0,y,zz));
+  loopLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0x00a862,dashSize:6,gapSize:4}));loopLine.computeLineDistances();loopLine.matrixAutoUpdate=false;
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(4,12,16),new THREE.MeshBasicMaterial({color:0x00a862}));cone.position.set(0,-2,z);loopLine.add(cone);assy.add(loopLine);
+  $("load").remove();
+  plist();steps();dlA();notes();
+  route();
+}
+
+/* ---------- layout (mirrors the CAD script) ---------- */
+function layout(Lm){
+  const L=Lm*1000,hl=[],bl=[];
+  for(let k=-400;k<400;k++){const x=12.5+25*k;if(Math.abs(x)<L/2-5)hl.push(x)}
+  const ns=Math.max(3,Math.ceil((L-200)/M.stationPitch)+1);
+  const stn=[...new Set(Array.from({length:ns},(_,i)=>Math.round((-L/2+100+(L-200)*i/(ns-1))/50)*50))].sort((a,b)=>a-b);
+  const nb=Math.max(1,Math.ceil((L+200)/M.base[0]));
+  const bases=Array.from({length:nb},(_,k)=>(k-(nb-1)/2)*M.base[0]);
+  const nseg=Math.round(L/M.seg),segs=Array.from({length:nseg},(_,i)=>-L/2+M.seg/2+i*M.seg);
+  const ok=hl.filter(x=>stn.every(s=>Math.abs(x-s)>=75));
+  return {L,hl,stn,spin:stn.flatMap(s=>[s-25,s+25]),bases,segs,ok,mod:ok[Math.min(st.hole,ok.length-1)]??0};
+}
+const R=()=>st.r>=1000?Infinity:RMIN*Math.pow(RMAX/RMIN,st.r/999)*1000;
+const thetaAt=s=>{const Rm=R();return isFinite(Rm)?s/Rm:0};
+function rigid(s,e,Rm,out){
+  out.makeTranslation(s+e[0],e[1],e[2]);
+  if(!isFinite(Rm))return out;
+  const th=s/Rm;
+  return out.premultiply(new THREE.Matrix4().makeTranslation(-s,-Rm,0)).premultiply(new THREE.Matrix4().makeRotationZ(th)).premultiply(new THREE.Matrix4().makeTranslation(0,Rm,0));
+}
+function modPoint(){const Rm=R(),s=lay.mod,th=thetaAt(s);return isFinite(Rm)?new THREE.Vector3(Rm*Math.sin(th),Rm-Rm*Math.cos(th),M.zpin):new THREE.Vector3(s,0,M.zpin)}
+const qty=(p,l)=>({seg:1,hole:l.hl.length,station:l.stn.length,spin:l.spin.length,base:l.bases.length,module:1}[p.kind]);
+
+const STEPVIS=[["clevis","tube","column","datum_tang","pin_top","base_module","z_rail","z_slide","float_tang"],["tang","pin_bot"],[],["sled","slip_bushing","anvil","bridge"],["drill"],[],[],["hl_pin","hl_collar"]];
+const MODIDS=["sled","slip_bushing","anvil","bridge","drill"];
+function vis(id){
+  if(id==="keepout")return st.keep&&!st.hidden.clevis&&(st.step<0||st.step<7);
+  if(st.hidden[id])return false;
+  if(id.startsWith("plf_"))return st.plf;
+  if(st.plf&&["datum_tang","float_tang","column","z_slide","z_rail",...MODIDS].includes(id))return false;
+  if(id==="hl_pin"||id==="hl_collar")return st.step>=0?st.step===7:st.pins;
+  if(st.step<0)return true;
+  if(st.step===7&&MODIDS.includes(id))return false;
+  for(let i=0;i<=st.step;i++)if(STEPVIS[i].includes(id))return true;
+  return false;
+}
+
+let prevL=null,prevR=null;
+function update(){
+  if(!M)return;
+  lay=layout(st.L/10);
+  const Rm=R(),k=st.ex/100,m4=new THREE.Matrix4();
+  $("hh").max=Math.max(0,lay.ok.length-1);if(st.hole<0||st.hole>lay.ok.length-1){st.hole=Math.floor(lay.ok.length*.4);lay=layout(st.L/10)}$("hh").value=st.hole;
+  for(const {p,im} of inst){
+    const xs={seg:lay.segs,hole:lay.hl,station:lay.stn,spin:lay.spin,base:lay.bases,module:[lay.mod]}[p.kind];
+    const e=p.exp.map(v=>v*k);
+    im.count=Math.min(xs.length,im.instanceMatrix.count);
+    for(let i=0;i<im.count;i++)im.setMatrixAt(i,rigid(xs[i],e,Rm,m4));
+    im.instanceMatrix.needsUpdate=true;im.visible=vis(p.id);
+  }
+  rigid(lay.mod,[0,0,0],Rm,loopLine.matrix);loopLine.matrixWorldNeedsUpdate=true;
+  loopLine.visible=st.loop&&st.ex===0&&vis("sled")&&!solo&&!st.plf;
+  if(st.sec&&!solo){const th=thetaAt(lay.mod),n=new THREE.Vector3(-Math.cos(th),-Math.sin(th),0);clip.normal.copy(n);clip.constant=-n.dot(modPoint())}
+  else{clip.normal.set(-1,0,0);clip.constant=1e9}
+  $("lO").textContent=(st.L/10).toFixed(1)+" m";
+  $("rO").textContent=isFinite(Rm)?(Rm/1000).toFixed(2)+" m":"straight";
+  $("exO").textContent=st.ex+"%";
+  $("hO").textContent=`hole ${lay.hl.indexOf(lay.mod)+1} / ${lay.hl.length}`;
+  if(solo)buildSolo();
+  const lr=st.L+"|"+st.r;if(prevL!==null&&lr!==prevL&&!solo)frame();prevL=lr;
+  if(!$("vNotes").hidden)notesCalc();
+  refreshQty();
+}
+
+/* ---------- parts list ---------- */
+function plist(){
+  const groups=[...new Set(M.parts.map(p=>p.grp))];
+  $("plist").innerHTML=groups.map(g=>`<div class="grp">${esc(g)}</div>`+M.parts.filter(p=>p.grp===g).map(p=>`<div class="pr" data-id="${p.id}"><i style="background:${p.col}"></i><span>${esc(p.name)} <small data-q="${p.id}"></small></span><button data-a="open" aria-label="Open ${esc(p.name)} on its own">Open</button><button data-a="eye" aria-pressed="false" aria-label="Hide ${esc(p.name)}">Hide</button></div>`).join("")).join("");
+}
+function refreshQty(){if(!lay)return;document.querySelectorAll("[data-q]").forEach(e=>{const p=M.parts.find(x=>x.id===e.dataset.q),n=qty(p,lay);e.textContent=n>1?"×"+n:""})}
+$("plist").addEventListener("click",e=>{
+  const row=e.target.closest(".pr");if(!row)return;const p=M.parts.find(x=>x.id===row.dataset.id),b=e.target.closest("button"),a=b?.dataset.a;
+  if(a==="eye"){st.hidden[p.id]=!st.hidden[p.id];b.setAttribute("aria-pressed",!!st.hidden[p.id]);b.textContent=st.hidden[p.id]?"Show":"Hide";row.classList.toggle("off",!!st.hidden[p.id]);update();snap()}
+  else if(a==="open")location.hash="part-"+p.id;
+  else select(p);
+});
+function dlA(){
+  const items=M.assemblies.map(([l,f])=>[l,f]).concat([["All built STEP files (.zip)","__zip"]]);
+  $("dlA").innerHTML=items.map(([l,f])=>`<button data-f="${esc(f)}">${esc(l)}</button>`).join("");
+}
+$("dlA").addEventListener("click",e=>{const b=e.target.closest("button");if(b)save(b.dataset.f,$("msgA"))});
+
+/* ---------- downloads ---------- */
+let dns,dTried=false;
+async function dl(){if(!dTried){dTried=true;try{dns=await window.claude?.use?.("downloads")}catch{dns=null}}return dns}
+// STEP files are served as step/<name> locally, and as step/<name>.txt when hosted as a Claude artifact
+async function getStep(fn){for(const u of ["step/"+fn,"step/"+fn+".txt"]){try{const r=await fetch(u);if(r.ok)return r}catch{}}throw {message:"file not found: "+fn}}
+async function save(fn,msg){
+  try{
+    let b,name=fn;
+    if(fn==="__zip"){name="FJA_match_drill_jig_STEP.zip";b=await zip(msg)}
+    else{msg.textContent=`Fetching ${fn}…`;b=await (await getStep(fn)).blob()}
+    const ns=window.claude?.use?await dl():null;
+    if(ns){await ns.save({filename:name,data:b})}
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+    msg.textContent=`Saved ${name}`;
+  }catch(err){msg.textContent=err?.code==="declined"?"Download cancelled.":`Could not save: ${err?.message||err?.code||"unknown error"}`}
+}
+async function zip(msg){
+  if(!window.JSZip)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";s.onload=ok;s.onerror=()=>no({message:"zip library did not load"});document.head.appendChild(s)});
+  const z=new JSZip(),names=[...new Set(M.parts.flatMap(p=>p.step.map(s=>s[1])).concat(M.assemblies.map(a=>a[1])))];
+  let i=0;for(const n of names){msg.textContent=`Collecting ${++i}/${names.length}: ${n}`;try{const r=await getStep(n);z.file(n,await r.arrayBuffer())}catch{}}
+  msg.textContent="Compressing…";return z.generateAsync({type:"blob",compression:"DEFLATE"});
+}
+
+/* ---------- selection ---------- */
+function select(p){
+  if(sel)sel.mat3.emissive.setHex(0);sel=p;
+  document.querySelectorAll(".pr").forEach(r=>r.classList.toggle("sel",!!p&&r.dataset.id===p.id));
+  const box=$("info");if(!p||solo){box.style.display="none";return}
+  p.mat3.emissive.setHex(0x553300);
+  box.innerHTML=`<h3>${esc(p.name)}</h3><dl class="kv"><dt>Group</dt><dd>${esc(p.grp)}</dd><dt>Material</dt><dd>${esc(p.mat)}</dd><dt>Qty</dt><dd>${qty(p,lay)}</dd></dl><div class="row"><button id="iOpen">Open part</button><button id="iX">Close</button></div>`;
+  box.style.display="block";$("iOpen").onclick=()=>location.hash="part-"+p.id;$("iX").onclick=()=>select(null);
+}
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+cv.addEventListener("pointerdown",e=>down=[e.clientX,e.clientY]);
+cv.addEventListener("pointerup",e=>{
+  if(solo||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+  const r=cv.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
+  const hits=ray.intersectObjects(inst.filter(x=>x.im.visible&&x.p.mat3).map(x=>x.im)).filter(h=>!st.sec||clip.distanceToPoint(h.point)>=0);
+  select(hits[0]?.object.userData.part||null);
+});
+
+/* ---------- solo part view ---------- */
+function buildSolo(){
+  soloG.clear();const p=solo;
+  const mat=p.mat3.clone();mat.clippingPlanes=[];mat.emissive.setHex(0);
+  if(p.kind==="seg"){
+    const im=new THREE.InstancedMesh(geo[p.id],mat,lay.segs.length);const m4=new THREE.Matrix4();
+    lay.segs.forEach((s,i)=>im.setMatrixAt(i,rigid(s,[0,0,0],R(),m4)));im.frustumCulled=false;soloG.add(im);
+  }else{const m=new THREE.Mesh(geo[p.id],mat);const c=p.c||[0,0,0];m.position.set(-c[0],-c[1],-c[2]);soloG.add(m)}
+  const box=new THREE.Box3();soloG.updateMatrixWorld(true);
+  soloG.traverse(o=>{if(o.isInstancedMesh){const m=new THREE.Matrix4();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);box.union(o.geometry.boundingBox.clone().applyMatrix4(m))}}else if(o.isMesh)box.union(new THREE.Box3().setFromObject(o))});
+  const h=new THREE.Box3Helper(box,0xff6a1a);soloG.add(h);
+  const s=box.getSize(new THREE.Vector3());
+  $("dims").innerHTML=`<b>Envelope</b> ${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} mm`;
+}
+function openSolo(p){
+  solo=p;select(null);
+  assy.visible=false;soloG.visible=true;
+  $("bBack").hidden=false;$("assyTog").hidden=true;$("dims").style.display="block";
+  ["paneP","paneS"].forEach(i=>$(i).hidden=true);$("sideTabs").hidden=true;$("solo").hidden=false;
+  $("ctrls").querySelectorAll("div").forEach((d,i)=>d.hidden=p.kind==="seg"?i>1:true);
+  $("ctrls").style.display=p.kind==="seg"?"":"none";
+  update();
+  const n=qty(p,lay);
+  $("solo").innerHTML=`<div class="grp">${esc(p.grp)}</div><h2>${esc(p.name)}</h2><dl class="kv"><dt>Material</dt><dd>${esc(p.mat)}</dd><dt>Qty</dt><dd>${n} at ${(st.L/10).toFixed(1)} m</dd><dt>Envelope</dt><dd id="sEnv"></dd></dl><div class="grp">STEP</div><div class="files">${p.step.length?p.step.map(([l,f])=>`<button data-f="${esc(f)}">${esc(l)}<small>.step</small></button>`).join(""):`<p class="msg">Not built yet. Run <code>python build.py --only ${esc(p.id)}</code>${p.kind==="seg"?" (add <code>--variants segment,straight,arcs</code> for long and curved versions)":""}.</p>`}</div><div class="msg" id="msgS"></div><div class="grp">Other parts</div><div class="row" id="sNav"></div>`;
+  $("sEnv").textContent=$("dims").textContent.replace("Envelope ","");
+  const i=M.parts.indexOf(p),prev=M.parts[(i-1+M.parts.length)%M.parts.length],next=M.parts[(i+1)%M.parts.length];
+  $("sNav").innerHTML=`<button data-h="part-${prev.id}">← ${esc(prev.name)}</button><button data-h="part-${next.id}">${esc(next.name)} →</button>`;
+  frame("iso");
+}
+$("solo").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.f)save(b.dataset.f,$("msgS"));if(b.dataset.h)location.hash=b.dataset.h});
+function closeSolo(){
+  solo=null;soloG.clear();assy.visible=true;
+  $("bBack").hidden=true;$("assyTog").hidden=false;$("dims").style.display="none";$("ctrls").style.display="";
+  $("ctrls").querySelectorAll("div").forEach(d=>d.hidden=false);
+  $("sideTabs").hidden=false;$("solo").hidden=true;$("paneP").hidden=$("tbP").getAttribute("aria-pressed")!=="true";$("paneS").hidden=!$("paneP").hidden;
+  update();frame("iso");
+}
+$("bBack").onclick=()=>location.hash="model";
+addEventListener("keydown",e=>{if(e.key==="Escape"&&solo)location.hash="model"});
+
+/* ---------- routing ---------- */
+function route(){
+  const h=location.hash.slice(1);
+  const notes=h==="notes"||h.startsWith("n-");
+  $("vNotes").hidden=!notes;$("vModel").hidden=notes;
+  $("nNotes").setAttribute("aria-current",notes?"page":"false");$("nModel").setAttribute("aria-current",notes?"false":"page");
+  if(notes){notesCalc();if(h.startsWith("n-"))$(h)?.scrollIntoView();return}
+  if(!M)return;
+  const p=h.startsWith("part-")&&M.parts.find(x=>x.id===h.slice(5));
+  if(p)openSolo(p);else if(solo)closeSolo();else{update();resize();frame("iso")}
+}
+addEventListener("hashchange",route);
+
+/* ---------- process (titles only) ---------- */
+const STEPS=["Load clevis member","Insert tang","Set 2.40* stack, lock","Mount drill module","Pilot drill","Walk module","Ream to size","Separate, deburr, install"];
+function steps(){$("steps").innerHTML=`<button data-i="-1" aria-pressed="true"><b>·</b><span>Full assembly</span></button>`+STEPS.map((t,i)=>`<button data-i="${i}" aria-pressed="false"><b>${i+1}</b><span>${t}</span></button>`).join("")}
+$("steps").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;st.step=+b.dataset.i;
+  $("steps").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  if(st.step===5){st.hole=(st.hole+2)%Math.max(1,lay.ok.length);$("hh").value=st.hole}
+  st.ex=st.step===7?35:(st.step>=0?0:st.ex);$("ex").value=st.ex;
+  update();snap();
+});
+$("tbP").onclick=()=>{$("paneP").hidden=false;$("paneS").hidden=true;$("tbP").setAttribute("aria-pressed",true);$("tbS").setAttribute("aria-pressed",false)};
+$("tbS").onclick=()=>{$("paneP").hidden=true;$("paneS").hidden=false;$("tbS").setAttribute("aria-pressed",true);$("tbP").setAttribute("aria-pressed",false)};
+
+/* ---------- controls ---------- */
+const tog=(id,key,after)=>$(id).onclick=()=>{st[key]=!st[key];$(id).setAttribute("aria-pressed",st[key]);update();after?.();snap()};
+tog("tSec","sec",()=>{if(st.sec)frame("end")});tog("tPlf","plf");tog("tKeep","keep");tog("tPins","pins");tog("tLoop","loop");
+for(const [id,k] of [["ll","L"],["rr","r"],["ex","ex"],["hh","hole"]])$(id).addEventListener("input",e=>{st[k]=+e.target.value;update();snap()});
+
+/* ---------- notes ---------- */
+function notes(){
+  $("holdL").innerHTML=[["Fairing datum","Both members end in clevis-type PLF interfaces, like the hollow-form FJA: a 0.19 in slot that takes the 0.18 in PLF frame blade, pinned through one row of holes. The jig uses the same interface: tooling tangs that copy the PLF blade go into those clevises and are pinned through the flight holes, so the match-drilled holes reproduce flight geometry."],["Rigid and floating tooling tangs","The upper tooling tang sits in the clevis member (green) and is rigid. The lower tooling tang sits in the tang member (blue), rides a Z-slide and locks only at zero load, so the 2.40* stack is set without pushing through the notch walls."],["Thrust loop","The drill sits in a sled bushing; the anvil sits coaxially behind the hole. Thrust runs drill, leg, tang, leg, anvil, C-bridge and back, entirely in the lug band (green dashed line in the model)."],["Radius-free module","The sled touches the clevis with two pads spaced along the arc. The drill sits on their bisector, which is radial on any arc, so the same module drills straight and curved parts."]]
+    .map(([b,t])=>`<li><b>${b}</b>${t}</li>`).join("");
+  $("procL").innerHTML=[["Load the clevis member","Green clevis member onto the rigid datum tooling tangs, which go into its upper PLF clevis; interface pins through the flight holes. A 2 mm gap stays between the clevis tips and the tang holders. The tube cavity holds only the inert dummy, with clearance all round."],["Insert the tang","Blue tang slides up into the clevis slot from below, its lower PLF clevis onto the float tooling tangs. The slides are free, so nothing pushes or pulls between the members."],["Set the 2.40* stack and lock","Gauge the distance between the upper and lower tooling tangs at each station, then lock the slide. A dial on the slide must not move as the lock closes."],["Mount the drill module","Sled pads and anvil touch only the lug band, coaxial with the hole. The anvil is spring-set; the bridge hangs from a balancer."],["Pilot drill three layers","Power-feed drill locks into the sled bushing and drills leg, tang and leg in one pass."],["Walk the module","Temporary undersize pin in each pilot. Drill every second hole first, then fill the gaps, so the members cannot creep."],["Ream to interference size","Swap to the reamer slip bushing, ream to Hi-Lite interference size, check with go/no-go plugs. The exit bushing limits breakout burr."],["Separate, deburr, install","Open the joint, deburr between layers, clean and serialize the matched pair. Press the pins with the anvil behind each hole so the press load stays in the lug band; fit collars on the far side."]]
+    .map(([h,t])=>`<li><b>${h}.</b> ${t}</li>`).join("");
+  $("lenL").innerHTML=[["Repeat segments","The FJA members are modelled as 100 mm segments with HL holes at 12.5 + 25k mm and interface holes at 25 + 50k mm, so any length in 0.1 m steps lines up."],["Base modules","1500 × 600 mm cast tooling plates, doweled end to end. One plate carries short parts; six carry 7.5 m. On curved setups each plate follows the arc."],["Interface stations","At most 500 mm apart and snapped to 50 mm, so each station's two pins land in PLF interface holes. 16 stations at 7.5 m."],["Drill module","One module walks the full length. Holes within 75 mm of a station are drilled after that station is released, or with the module turned."]]
+    .map(([b,t])=>`<li><b>${b}</b>${t}</li>`).join("");
+  $("rules").innerHTML=[["Contact map","Jig contact only on the two blades and the lug band around each hole. The notch band is a keep-out with at least 2 mm clearance."],["One rigid tooling tang, one floating","No axial force across the notch while the stack is set."],["Thrust in line","Anvil coaxial with the drill; the loop never passes through the neck."],["Low clamp force","Interface pins are a slip fit sized for location, with no clamping across the clevis, not for drill thrust."],["Stations follow, never force","Stations touch, then lock; the part's free shape wins over the recipe."],["Thermal soak","Parts and jig at one temperature before locking. Over 7.5 m, aluminium on steel moves about 0.09 mm per °C."],["Inert only","No ordnance in the cavity during drilling or pin pressing."],["Verify","First article: strain gauges on the notch walls through drilling and pressing."]]
+    .map(([b,t])=>`<li><b>${b}</b>${t}</li>`).join("");
+  $("ask").innerHTML=["Notch location, depth, minimum ligament and allowable manufacturing load. The model puts a V-notch on each clevis wall at mid-cavity.","Hole pitch, pilot and final diameters, Hi-Lite pin spec (interference, grip, collar).","PLF frame interface: blade thickness, clevis slot width and depth, interface-hole pattern, pin size and tolerance.","Longest curved part, and whether 20 m parts are true arcs or curves on a cone.","Extrusion alloy, temper and any finish after drilling.","Drilling equipment: hand drill with bushings, power-feed unit or robot.","Hole position and perpendicularity tolerance, and the 2.40* stack tolerance.","Production rate, to size the number of drill modules and stations."].map(a=>`<li>${a}</li>`).join("");
+}
+function secFig(){
+  const S=M.sec,svg=$("secSvg"),k=3.6,ox=200,oy=30+148*k,X=y=>ox+y*k,Y=z=>oy-z*k;
+  const poly=(pts,fill,st)=>`<polygon points="${pts.map(([y,z])=>X(y)+","+Y(z)).join(" ")}" fill="${fill}" stroke="${st}" stroke-width="1.5"/>`;
+  const zp=S.zpin,[c0,c1]=S.cav,yf=8.382,lab=(x,y,t,a="start",c="var(--ink)")=>`<text x="${x}" y="${y}" font-size="14" text-anchor="${a}" fill="${c}">${t}</text>`;
+  svg.setAttribute("viewBox",`0 0 620 ${oy+30*k+20}`);
+  svg.innerHTML=`<defs><pattern id="hz" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#ff6a1a" opacity=".12"/><line x1="0" y1="0" x2="0" y2="8" stroke="#ff6a1a" stroke-width="3" opacity=".6"/></pattern></defs>
+  <rect x="${X(-yf-3)}" y="${Y(c1+2)}" width="${(2*yf+6)*k}" height="${(c1-c0+4)*k}" fill="url(#hz)" stroke="#ff6a1a" stroke-dasharray="4 3"/>
+  ${poly(S.clevis,"#3cc93c","#1d7a1d")}${poly(S.tang,"#3fb6f0","#0e6f9e")}
+  <rect x="${X(-S.tt[0])}" y="${Y(S.tt[2])}" width="${2*S.tt[0]*k}" height="${(S.tt[2]-S.tt[1])*k}" fill="#5d6775"/><rect x="${X(-14)}" y="${Y(145)}" width="${28*k}" height="${16*k}" fill="#5d6775"/>
+  <rect x="${X(-S.tt[0])}" y="${Y(S.tt[4])}" width="${2*S.tt[0]*k}" height="${(S.tt[4]-S.tt[3])*k}" fill="#4f5866"/><rect x="${X(-14)}" y="${Y(-2)}" width="${28*k}" height="${12*k}" fill="#4f5866"/>
+  <rect x="${X(-11)}" y="${Y(S.zbt+2.5)}" width="${19*k}" height="${5*k}" fill="#c9a227"/><rect x="${X(-11)}" y="${Y(S.zbb+2.5)}" width="${19*k}" height="${5*k}" fill="#c9a227"/>
+  <rect x="${X(-3.6)}" y="${Y(c1-0.75)}" width="${7.2*k}" height="${(c1-c0-1.5)*k}" rx="${3.6*k}" fill="#59606b"/>
+  <rect x="${X(-yf)}" y="${Y(zp+2.38)}" width="${2*yf*k}" height="${4.76*k}" fill="#e0157f"/>
+  <path d="M${X(-yf-0.6)} ${Y(S.zc+1.9)}L${X(-yf+1.27)} ${Y(S.zc)}L${X(-yf-0.6)} ${Y(S.zc-1.9)}ZM${X(yf+0.6)} ${Y(S.zc+1.9)}L${X(yf-1.27)} ${Y(S.zc)}L${X(yf+0.6)} ${Y(S.zc-1.9)}Z" fill="#ff6a1a"/>
+  <rect x="${X(-14)}" y="${Y(zp+6.5)}" width="${(14-yf)*k}" height="${13*k}" fill="none" stroke="#ff6a1a" stroke-width="2"/>
+  <rect x="${X(yf+6.5)}" y="${Y(zp+7)}" width="${9*k}" height="${14*k}" fill="none" stroke="#ff6a1a" stroke-width="2"/>
+  <line x1="${X(-30)}" y1="${Y(zp)}" x2="${X(30)}" y2="${Y(zp)}" stroke="var(--mute)" stroke-dasharray="8 3 2 3"/>
+  ${lab(X(22),Y((c0+c1)/2)-6,"Notch band, keep-out")}${lab(X(22),Y((c0+c1)/2)+12,"tube cavity + V-notches","start","var(--mute)")}
+  ${lab(X(32),Y(zp)-4,"Lug band: only jig contact")}${lab(X(32),Y(zp)+14,"match-drilled pin hole","start","var(--mute)")}
+  ${lab(X(-24),Y(zp)+30,"sled pads","end","#ff6a1a")}${lab(X(24),Y(zp)+30,"anvil","start","#ff6a1a")}
+  ${lab(X(20),Y(S.zbt)-6,"Upper PLF clevis")}${lab(X(20),Y(S.zbt)+12,"PLF blade, or datum tooling tang in the jig","start","var(--mute)")}${lab(X(20),Y(S.zbb)-6,"Lower PLF clevis")}${lab(X(20),Y(S.zbb)+12,"PLF blade, or float tooling tang on Z-slide","start","var(--mute)")}
+  ${lab(X(-18),Y(95),"clevis member","end","#1d7a1d")}${lab(X(-18),Y(18),"tang member","end","#0e6f9e")}`;
+}
+function notesCalc(){
+  if(!M)return;lay=layout(st.L/10);secFig();
+  const Rm=R(),str=!isFinite(Rm),Rk=Rm/1000,L=st.L/10,a=+$("a").value||50,t=+$("t").value||.1,f=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):"—";
+  const ang=str?0:L/Rk,sag=str?0:Rk*(1-Math.cos(ang/2))*1000,chord=str?L*1000:2*Rk*Math.sin(ang/2)*1000;
+  $("lenF").innerHTML=[["",L.toFixed(1)+" m","part length"],["",lay.stn.length,"interface stations"],["",lay.bases.length,"base modules"],["",lay.hl.length,"match-drilled holes"],["acc",f(chord/1000,2)+" m","chord at this radius"]].map(([c,b,s])=>`<div class="${c}"><b>${b}</b><span>${s}</span></div>`).join("");
+  const pad=str?0:(a/1000)**2/(8*Rk)*1000,tilt=str?0:Math.atan((a/1000)/(2*Rk))*180/Math.PI;
+  const beds=Math.ceil((1/RMIN-1/RMAX)/(2*8*(t/1000)/(L*L)));
+  $("figs").innerHTML=[["acc",f(sag,0)+" mm","sagitta over the part"],["",f(ang*180/Math.PI,1)+"°","arc angle"],["",f(pad,3)+" mm","chord-pad stand-off error, 0° tilt"],["",f(tilt,2)+"°","tilt a flat plate would give"],["acc",beds.toLocaleString(),`fixed beds for 2.7–20 m at ±${t} mm`]].map(([c,b,s])=>`<div class="${c}"><b>${b}</b><span>${s}</span></div>`).join("");
+  $("recipe").innerHTML=`<thead><tr><th>${str?"Straight":"R "+f(Rk,2)+" m"}</th><th class="n">Arc pos, mm</th><th class="n">X, mm</th><th class="n">Y, mm</th><th class="n">Rotation, °</th></tr></thead><tbody>`+lay.stn.map((s,i)=>{const th=str?0:s/Rm;return `<tr><td>Station ${i+1}</td><td class="n">${s}</td><td class="n">${f(str?s:Rm*Math.sin(th),1)}</td><td class="n">${f(str?0:Rm*(1-Math.cos(th)),2)}</td><td class="n">${f(th*180/Math.PI,3)}</td></tr>`}).join("")+"</tbody>";
+  $("cmp").innerHTML=[["Fixed curved beds",0,[["Notch safety",.35],["Radius coverage",.15],["Tooling cost",.2],["Setup time",.9]],`About ${beds.toLocaleString()} beds for the range at this length and tolerance.`],["Adjustable stations, radius-free module",1,[["Notch safety",.95],["Radius coverage",1],["Tooling cost",.75],["Setup time",.6]],"One kit from straight to 2.7 m. Each programme radius saved as a verified recipe."],["Hybrid cassettes",0,[["Notch safety",.85],["Radius coverage",.4],["Tooling cost",.55],["Setup time",.85]],"Only if one radius dominates volume."]]
+    .map(([h,w,b,n])=>`<div class="opt ${w?"win":""}"><h3>${h}${w?" · recommended":""}</h3>${b.map(([l,x])=>`<div class="barr"><span>${l}</span><div><i style="width:${x*100}%"></i></div></div>`).join("")}<p class="small mute" style="font-size:13px;color:var(--mute)">${n}</p></div>`).join("");
+  $("ptab").innerHTML=`<thead><tr><th>Part</th><th>Group</th><th class="n">Qty</th><th>Material</th><th>Notes</th></tr></thead><tbody>`+M.parts.map(p=>`<tr><td><a href="#part-${p.id}">${esc(p.name)}</a></td><td>${esc(p.grp)}</td><td class="n">${qty(p,lay)}</td><td>${esc(p.mat)}</td><td>${esc(p.note)}</td></tr>`).join("")+"</tbody>";
+}
+["a","t"].forEach(i=>$(i).addEventListener("input",notesCalc));
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
+
+/* ---------- loop & state ---------- */
+function tick(){ctl.update();ren.render(scene,cam);requestAnimationFrame(tick)}
+resize();tick();
+const KEYS=["L","r","ex","hole","sec","keep","pins","loop","plf"];
+const snap=()=>window.claude?.hot?.snapshot?.(()=>Object.fromEntries(KEYS.map(k=>[k,st[k]])));
+function start(d){
+  if(d&&typeof d==="object")for(const k of KEYS)if(k in d)st[k]=d[k];
+  $("ll").value=st.L;$("rr").value=st.r;$("ex").value=st.ex;$("hh").value=st.hole;
+  for(const [id,k] of [["tSec","sec"],["tKeep","keep"],["tPins","pins"],["tLoop","loop"],["tPlf","plf"]])$(id).setAttribute("aria-pressed",st[k]);
+  if(location.hash==="#notes")route();
+  load().catch(e=>{const l=$("load");if(l)l.textContent="Model failed to load: "+(e?.message||e)});
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
