@@ -25,7 +25,7 @@ Concept design of a match-drilling jig for a tang-and-clevis Frangible Joint Ass
 - Curvature is in plane (easy-way bending, about Z). For radius R the viewer places rigid parts by rotating about (0, R, 0) by s/R; STEP arcs are revolves about the same axis.
 
 ## Geometry as agreed with the user
-- Clevis member (green), upper: PLF clevis on top (0.475 in slot, 2.5x the original 0.19 in, for a 0.465 in PLF blade; 0.10 in flanges, 0.675 in wide overall; interface-hole row 0.45 in from the top), solid neck, shoulders flaring to 0.66 in, legs with an open slot (0.32 in wide) reaching up to 1.86 in. The slot above the tang is the expanding-tube cavity; V-notches on the outer walls at mid-cavity (placeholder).
+- Clevis member (green), upper: PLF clevis on top (0.95 in slot, 5x the original 0.19 in, for a 0.94 in PLF blade; 0.10 in flanges, 1.15 in wide overall; interface-hole row 0.45 in from the top), solid neck, shoulders flaring to 0.66 in, legs with an open slot (0.32 in wide) reaching up to 1.86 in. The slot above the tang is the expanding-tube cavity; V-notches on the outer walls at mid-cavity (placeholder).
 - Tang member (blue), lower: tang top at 2.68 in, fills the slot, necks below the legs, PLF clevis at the bottom (mirror of the top one, same widened slot).
 - Pins: low in the legs at 3.18 in, through leg, tang, leg. Hole axis radial.
 - Inert tube dummy in the cavity with clearance all round (no preload). No ordnance ever in the jig.
