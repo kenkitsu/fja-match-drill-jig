@@ -263,30 +263,45 @@ async function load(){
   loopLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0x00a862,dashSize:6,gapSize:4}));loopLine.computeLineDistances();loopLine.matrixAutoUpdate=false;
   const cone=new THREE.Mesh(new THREE.ConeGeometry(4,12,16),new THREE.MeshBasicMaterial({color:0x00a862}));cone.position.set(0,-2,z);loopLine.add(cone);assy.add(loopLine);
   axesG=new THREE.Group();axesG.matrixAutoUpdate=false;
-  const label=(t,col,hh=.018)=>{const c=document.createElement("canvas"),g=c.getContext("2d"),F="700 52px Inter,system-ui,sans-serif";g.font=F;
-    const w=Math.ceil(g.measureText(t).width+28);c.width=w;c.height=96;g.font=F;g.fillStyle="rgba(255,255,255,.9)";g.fillRect(0,12,w,72);g.fillStyle=col;g.fillText(t,14,66);
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true,sizeAttenuation:false}));sp.renderOrder=999;sp.scale.set(hh*w/96,hh,1);sp.center.set(0,.5);return sp};
-  for(const [d,col,hex,t] of [[[1,0,0],"#d11a1a",0xd11a1a,"X  part"],[[0,1,0],"#0a8a3a",0x0a8a3a,"Y  radial"],[[0,0,1],"#1a4fd1",0x1a4fd1,"Z  up"]]){
-    const v=new THREE.Vector3(...d),a=new THREE.ArrowHelper(v,new THREE.Vector3(),200,hex,32,16);
-    a.traverse(o=>{if(o.material){o.material.depthTest=false;o.material.transparent=true}o.renderOrder=998});axesG.add(a);
-    const sp=label(t,col);sp.position.copy(v.clone().multiplyScalar(212));axesG.add(sp)}
-  const org=new THREE.Mesh(new THREE.SphereGeometry(5,16,12),new THREE.MeshBasicMaterial({color:0x111111,depthTest:false}));org.renderOrder=998;axesG.add(org);
+  /* crisp pill labels: optional colour badge with a letter, dark text, soft shadow; sized in screen units */
+  const label=(badge,text,col,{anchor="l",hh=.026,tint=false}={})=>{
+    const k=3,H=40,P=10,B=badge?28:0,F1="700 16px Inter,system-ui,sans-serif",F2="600 15px Inter,system-ui,sans-serif";
+    const c=document.createElement("canvas"),g=c.getContext("2d");g.font=F2;
+    const tw=g.measureText(text).width,dot=B&&!text,W=dot?H+6:Math.ceil(P+(B?B+8:0)+tw+P+6);
+    c.width=W*k;c.height=(H+8)*k;g.scale(k,k);
+    const r=H/2,x0=3,y0=4;g.shadowColor="rgba(10,20,40,.22)";g.shadowBlur=6;g.shadowOffsetY=1.5;
+    g.beginPath();g.roundRect(x0,y0,W-6,H,r);g.fillStyle="rgba(255,255,255,.96)";g.fill();g.shadowColor="transparent";
+    g.lineWidth=1.5;g.strokeStyle=col+"55";g.stroke();
+    let tx=x0+P;
+    if(B){const bx=dot?x0+(W-6)/2:x0+6+B/2;g.beginPath();g.arc(bx,y0+H/2,B/2,0,7);g.fillStyle=col;g.fill();g.fillStyle="#fff";g.font=F1;g.textAlign="center";g.textBaseline="middle";g.fillText(badge,bx,y0+H/2+.5);tx=x0+6+B+8}
+    g.font=F2;g.textAlign="left";g.textBaseline="middle";g.fillStyle=tint?col:"#1b1f26";g.fillText(text,tx,y0+H/2+.5);
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true,sizeAttenuation:false}));
+    sp.renderOrder=999;sp.scale.set(hh*(W)/(H+8),hh,1);sp.center.set(anchor==="r"?1:anchor==="c"?.5:0,.5);return sp};
+  const glow=o=>{o.traverse(m=>{if(m.material){m.material.depthTest=false;m.material.transparent=true}m.renderOrder=998});return o};
+  for(const [d,col,hex,b,t] of [[[1,0,0],"#d43a2f",0xd43a2f,"X","along the part"],[[0,1,0],"#159a52",0x159a52,"Y","radial · drill axis"],[[0,0,1],"#2a63d8",0x2a63d8,"Z","up"]]){
+    const v=new THREE.Vector3(...d);axesG.add(glow(new THREE.ArrowHelper(v,new THREE.Vector3(),200,hex,26,12)));
+    const sp=label(b,t,col,{hh:.024});sp.position.copy(v.clone().multiplyScalar(214));sp.userData.ax="full";axesG.add(sp);
+    const sd=label(b,"",col,{hh:.024,anchor:"c"});sd.position.copy(v.clone().multiplyScalar(232));sd.userData.ax="dot";sd.visible=false;axesG.add(sd)}
+  axesG.add(glow(new THREE.Mesh(new THREE.SphereGeometry(4.5,16,12),new THREE.MeshBasicMaterial({color:0x1b1f26}))));
   assy.add(axesG);
-  /* drill module datums: Y pads, Z ledge under the leg edge, X diamond index pin */
+  /* drill module datums: Y pads, Z ledges (3 points), X diamond index pin, edge-distance dimension */
   datG=new THREE.Group();datG.matrixAutoUpdate=false;datIdx=new THREE.Group();datG.add(datIdx);
-  const S=M.sec,arr=(from,to,hex,head=7)=>{const d=new THREE.Vector3(...to).sub(new THREE.Vector3(...from)),l=d.length(),a=new THREE.ArrowHelper(d.normalize(),new THREE.Vector3(...from),l,hex,head,head*.55);
-    a.traverse(o=>{if(o.material){o.material.depthTest=false;o.material.transparent=true}o.renderOrder=998});return a};
-  const tag=(t,col,p,par=datG)=>{const sp=label(t,col,.02);sp.position.set(...p);par.add(sp)};
-  for(const x of [-S.padx,S.padx]){datG.add(arr([x,-S.yface-45,S.zpin+4],[x,-S.yface,S.zpin+4],0x0a8a3a));datG.add(arr([x,-S.yface+1.5,S.zleg-40],[x,-S.yface+1.5,S.zleg],0x1a4fd1))}
-  tag("Y datum: 2 pads on leg face","#0a8a3a",[S.padx+6,-S.yface-48,S.zpin+10]);
-  tag("Z datum: 2 ledges under near leg","#1a4fd1",[S.padx+6,-S.yface,S.zleg-44]);
-  datG.add(arr([0,S.yface-1.5,S.zleg-40],[0,S.yface-1.5,S.zleg],0x1a4fd1));
-  tag("3rd Z point: ledge under far leg","#1a4fd1",[6,S.yface+40,S.zleg-8]);
-  const ed=(S.zpin-S.zleg).toFixed(1);
-  datG.add(arr([-S.padx-18,-S.yface-2,(S.zpin+S.zleg)/2],[-S.padx-18,-S.yface-2,S.zpin],0x1a4fd1,4));datG.add(arr([-S.padx-18,-S.yface-2,(S.zpin+S.zleg)/2],[-S.padx-18,-S.yface-2,S.zleg],0x1a4fd1,4));
-  tag(`edge distance ${ed} mm, fixed by the ledge`,"#1a4fd1",[-S.padx-60,-S.yface-2,S.zleg-12]);
-  datIdx.add(arr([-28,-S.yface-14,S.zbt],[-3,-S.yface-14,S.zbt],0xd11a1a,6));datIdx.add(arr([28,-S.yface-14,S.zbt],[3,-S.yface-14,S.zbt],0xd11a1a,6));
-  tag("X datum: diamond index pin (free in Z)","#d11a1a",[8,-S.yface-16,S.zbt+22],datIdx);
+  const S=M.sec,V3=(...p)=>new THREE.Vector3(...p);
+  const arr=(from,to,hex,head=7)=>{const d=V3(...to).sub(V3(...from)),l=d.length();return glow(new THREE.ArrowHelper(d.normalize(),V3(...from),l,hex,head,head*.55))};
+  const lead=(a,b,hex,par=datG)=>par.add(glow(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(...a),V3(...b)]),new THREE.LineBasicMaterial({color:hex,transparent:true,opacity:.75}))));
+  const tag=(b,t,col,p,opt,par=datG)=>{const sp=label(b,t,col,opt);sp.position.set(...p);par.add(sp)};
+  const G="#159a52",Bl="#2a63d8",Rd="#d43a2f",yL=-S.yface-62;
+  for(const x of [-S.padx,S.padx]){datG.add(arr([x,-S.yface-42,S.zpin+4],[x,-S.yface,S.zpin+4],0x159a52));datG.add(arr([x,-S.yface+1.5,S.zleg-36],[x,-S.yface+1.5,S.zleg],0x2a63d8))}
+  datG.add(arr([0,S.yface-1.5,S.zleg-36],[0,S.yface-1.5,S.zleg],0x2a63d8));
+  tag("Y","2 pads on the leg face",G,[0,yL,S.zpin+26],{anchor:"r"});lead([0,yL,S.zpin+26],[0,-S.yface-42,S.zpin+4],0x159a52);
+  tag("Z","2 ledges under the near leg",Bl,[0,yL,S.zleg-34],{anchor:"r"});lead([0,yL,S.zleg-34],[-S.padx,-S.yface+1.5,S.zleg-36],0x2a63d8);
+  tag("Z","3rd ledge under the far leg",Bl,[0,S.yface+34,S.zleg-34],{anchor:"l"});lead([0,S.yface+34,S.zleg-34],[0,S.yface-1.5,S.zleg-36],0x2a63d8);
+  const ed=(S.zpin-S.zleg).toFixed(1),xd=-S.padx-18;
+  datG.add(arr([xd,-S.yface-2,(S.zpin+S.zleg)/2],[xd,-S.yface-2,S.zpin],0x2a63d8,4));datG.add(arr([xd,-S.yface-2,(S.zpin+S.zleg)/2],[xd,-S.yface-2,S.zleg],0x2a63d8,4));
+  tag("",`${ed} mm edge distance`,Bl,[xd,yL,(S.zpin+S.zleg)/2-2],{anchor:"r",hh:.022,tint:true});lead([xd,yL,(S.zpin+S.zleg)/2-2],[xd,-S.yface-2,(S.zpin+S.zleg)/2],0x2a63d8);
+  datIdx.add(arr([-26,-S.yface-14,S.zbt],[-3,-S.yface-14,S.zbt],0xd43a2f,6));datIdx.add(arr([26,-S.yface-14,S.zbt],[3,-S.yface-14,S.zbt],0xd43a2f,6));
+  tag("X","diamond index pin, free in Z",Rd,[0,yL,S.zbt+20],{anchor:"r"},datIdx);lead([0,yL,S.zbt+20],[0,-S.yface-14,S.zbt],0xd43a2f,datIdx);
   assy.add(datG);
   $("load").remove();
   plist();steps();dlA();notes();
@@ -555,7 +570,11 @@ function notesCalc(){
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- loop & state ---------- */
-function tick(){ctl.update();ren.render(scene,cam);requestAnimationFrame(tick)}
+const _mp=new THREE.Vector3();
+function tick(){ctl.update();
+  if(axesG&&axesG.visible){_mp.setFromMatrixPosition(axesG.matrixWorld);const far=cam.position.distanceTo(_mp)>1500;axesG.children.forEach(o=>{if(o.userData.ax)o.visible=(o.userData.ax==="dot")===far})}
+  if(datG&&datG.visible){_mp.setFromMatrixPosition(datG.matrixWorld);const far=cam.position.distanceTo(_mp)>2200;datG.traverse(o=>{if(o.isSprite)o.visible=!far})}
+  ren.render(scene,cam);requestAnimationFrame(tick)}
 resize();tick();
 const KEYS=["L","r","ex","hole","sec","keep","pins","loop","plf"];
 const snap=()=>window.claude?.hot?.snapshot?.(()=>Object.fromEntries(KEYS.map(k=>[k,st[k]])));
