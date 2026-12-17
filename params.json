@@ -28,7 +28,7 @@
   },
   "plf_interface_in": {
     "plf_blade_thickness": 0.18,
-    "half_w_outer": 0.195,
+    "half_w_outer": 0.40,
     "half_w_slot": 0.095,
     "t_slot_base_upper": 1.0,
     "t_slot_base_lower": 4.1,
