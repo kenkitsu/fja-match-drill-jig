@@ -198,9 +198,22 @@ def sled():
     s = box(-32, 32, -50, -14, Z_PIN - 15, Z_PIN + 15)
     for x in (-PAD_X, PAD_X):  # Y datum: two hardened pads on the leg face, midway between holes
         s = s.union(box(x - 4, x + 4, -14, -Y_FACE, Z_PIN - 6.5, Z_PIN + 6.5))
-        # Z datum: hardened ledge hooked under the clevis leg's bottom edge, sets the hole's edge distance directly
-        s = s.union(box(x - 4, x + 4, -14, -(W_SLOT * 25.4 + Z_LEDGE_GAP), Z_LEG - 5, Z_LEG))
     return s.cut(ycyl(12.05, -51, -13, Z_PIN))
+
+def z_ledge_sled():  # removable insert under the sled: 2 hardened fingers hook under the near leg's bottom edge (Z datum)
+    zb = Z_LEG - 5
+    p = box(-PAD_X - 6, PAD_X + 6, -40, -14, zb, Z_PIN - 15)                       # mounting plate under the sled body
+    for x in (-PAD_X, PAD_X):
+        p = p.union(box(x - 4, x + 4, -14, -(W_SLOT * 25.4 + Z_LEDGE_GAP), zb, Z_LEG))
+    for x in (-PAD_X - 1, PAD_X + 1):                                                # 2 screw heads (dowels hidden)
+        p = p.union(cq.Workplane().add(cq.Solid.makeCylinder(3.5, 2.5, V(x, -30, zb - 2.5), V(0, 0, 1))))
+    return p
+
+def z_ledge_far():  # removable ledge on the C-bridge, far leg: third seating point, sets roll so the drill axis stays square
+    zb = Z_LEG - 5; yb = BRIDGE_Y_IN
+    p = box(-4, 4, W_SLOT * 25.4 + Z_LEDGE_GAP, yb, zb, Z_LEG)                      # finger under the far leg
+    p = p.union(box(-10, 10, yb, yb + 10, zb, Z_PIN - 9))                            # block bolted to the bridge foot
+    return p.union(cq.Workplane().add(cq.Solid.makeCylinder(3.5, 2.5, V(0, yb + 5, zb - 2.5), V(0, 0, 1))))
 
 def slip_bushing():
     b = ycyl(12, -50, -15, Z_PIN).union(ycyl(20, -57, -50, Z_PIN)).union(box(8, 14, -57, -50, Z_PIN - 3, Z_PIN + 3))
@@ -209,8 +222,9 @@ def slip_bushing():
 def anvil():
     return box(-9, 9, Y_FACE, 18, Z_PIN - 7, Z_PIN + 7).union(ycyl(14, 18, 50, Z_PIN)).cut(ycyl(7, Y_FACE - 1, 30, Z_PIN))
 
+BRIDGE_Y_IN = 50.0
 def bridge():
-    b = box(-20, 20, -50, -40, Z_PIN + 15, 165).union(box(-20, 20, -50, 60, 155, 165)).union(box(-20, 20, 50, 60, Z_PIN - 9, 165))
+    b = box(-20, 20, -50, -40, Z_PIN + 15, 165).union(box(-20, 20, -50, 60, 155, 165)).union(box(-20, 20, BRIDGE_Y_IN, 60, Z_PIN - 9, 165))
     return b.union(cq.Workplane().add(cq.Solid.makeTorus(10, 2.5, V(0, 5, 172), V(1, 0, 0))))
 
 def pitch_rail():  # on the bridge: precision X slide, lead screw 1 mm/rev with 100-division handwheel, digital readout
@@ -278,6 +292,10 @@ PARTS = [
       note="Y datum: two hardened pads on the clevis leg face, midway between holes, keep the drill axis radial at any radius. Contacts only the lug band."),
  dict(id="slip_bushing", name="Slip bushing", kind="module", col="#d9b44a", exp=[0,-150,0], grp="Drill module", mat="Hardened steel",
       note="Swap drill and ream bushings; size to pilot and final hole."),
+ dict(id="z_ledge_sled", name="Z ledge insert, sled side", kind="module", col="#ff8c3a", exp=[0,-60,-60], grp="Drill module", mat="Hardened tool steel",
+      note="Removable: 2 dowels + 2 screws under the sled. Two fingers hook under the near clevis leg's bottom edge; with the far ledge they give 3-point Z seating. Swap for worn inserts, another profile, or a shimmed edge distance."),
+ dict(id="z_ledge_far", name="Z ledge insert, far side", kind="module", col="#ff8c3a", exp=[0,60,-60], grp="Drill module", mat="Hardened tool steel",
+      note="Removable: dowelled and screwed to the C-bridge foot. One finger under the far leg's bottom edge, the third seating point, so the drill axis stays square to the joint in roll."),
  dict(id="anvil", name="Thrust anvil + exit bushing", kind="module", col="#e0701f", exp=[0,90,0], grp="Drill module", mat="Hardened steel",
       note="Coaxial with the drill so thrust stays in the lug band; spring-set contact."),
  dict(id="bridge", name="Module C-bridge", kind="module", col="#c75a12", exp=[0,0,140], grp="Drill module", mat="Al / steel",
@@ -294,7 +312,7 @@ PARTS = [
 FUNCS = dict(hl_pin=hl_pin, hl_collar=hl_collar, base_module=base_module, column=column, datum_tang=datum_tang,
              pin_top=lambda: interface_pin(Z_BT), float_tang=float_tang, pin_bot=lambda: interface_pin(Z_BB),
              z_slide=z_slide, z_rail=z_rail, sled=sled, station_foot=station_foot, y_carriage=y_carriage, yaw_plate=yaw_plate,
-             pitch_rail=pitch_rail, index_head=index_head, index_pin=index_pin, slip_bushing=slip_bushing, anvil=anvil, bridge=bridge, drill=drill_unit)
+             pitch_rail=pitch_rail, z_ledge_sled=z_ledge_sled, z_ledge_far=z_ledge_far, index_head=index_head, index_pin=index_pin, slip_bushing=slip_bushing, anvil=anvil, bridge=bridge, drill=drill_unit)
 
 def step(w, path):
     cq.exporters.export(w, path, exportType="STEP")

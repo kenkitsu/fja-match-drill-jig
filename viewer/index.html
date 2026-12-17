@@ -184,7 +184,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <p>The drill module never takes its position from the bench. The C-bridge registers on the extrusion itself, on three datums:</p>
 <ol class="proc">
 <li><b>Y, drill axis.</b> Two hardened pads on the sled sit on the outer face of the clevis legs, in the lug band, midway between holes. On any arc two pads make the drill axis point at the centre of curvature, so holes come out radial at every radius. The anvil on the far side is coaxial with the drill.</li>
-<li><b>Z, ledge under the leg edge.</b> Under each sled pad a hardened ledge hooks under the bottom edge of the clevis legs, and the balancer lifts the module until both ledges seat. The drill bushing is a fixed distance above that ledge, so the hole's edge distance comes straight from the leg edge, the dimension that matters for the Hi-Lite joint. The Datums button shows it in the model.</li>
+<li><b>Z, ledges under the leg edges.</b> Two hardened fingers under the sled pads hook under the near clevis leg's bottom edge, and a third finger on the C-bridge foot sits under the far leg. Three points make one plane, so the module seats without rocking and the drill axis stays square to the joint in roll. The balancer lifts the module until all three seat. Both ledges are removable inserts (two dowels and screws each), so worn ones are swapped, a different profile gets its own inserts, and a shim sets another edge distance. The drill bushing is a fixed distance above that ledge, so the hole's edge distance comes straight from the leg edge, the dimension that matters for the Hi-Lite joint. The Datums button shows it in the model.</li>
 <li><b>X, diamond index pin.</b> The bridge carries a pitch slide. On it rides the index head, whose pin drops into the nearest PLF interface (flight) hole of the clevis member. The pin is a diamond pin: it bears only on the sides of the hole and has flats top and bottom, so it sets X and never fights the ledge in Z.</li>
 <li><b>Pitch, from the slide.</b> With the index pin seated, the pitch slide sets the distance from that flight hole to the drill: precision cross-roller slide, 1 mm lead screw with a 100-division handwheel (0.01 mm), digital readout, and a clamp. Stroke ±30 mm covers any position, because no hole is ever more than 25 mm from a flight hole.</li>
 </ol>
@@ -279,7 +279,9 @@ async function load(){
   const tag=(t,col,p,par=datG)=>{const sp=label(t,col,.02);sp.position.set(...p);par.add(sp)};
   for(const x of [-S.padx,S.padx]){datG.add(arr([x,-S.yface-45,S.zpin+4],[x,-S.yface,S.zpin+4],0x0a8a3a));datG.add(arr([x,-S.yface+1.5,S.zleg-40],[x,-S.yface+1.5,S.zleg],0x1a4fd1))}
   tag("Y datum: 2 pads on leg face","#0a8a3a",[S.padx+6,-S.yface-48,S.zpin+10]);
-  tag("Z datum: ledge under leg edge","#1a4fd1",[S.padx+6,-S.yface,S.zleg-44]);
+  tag("Z datum: 2 ledges under near leg","#1a4fd1",[S.padx+6,-S.yface,S.zleg-44]);
+  datG.add(arr([0,S.yface-1.5,S.zleg-40],[0,S.yface-1.5,S.zleg],0x1a4fd1));
+  tag("3rd Z point: ledge under far leg","#1a4fd1",[6,S.yface+40,S.zleg-8]);
   const ed=(S.zpin-S.zleg).toFixed(1);
   datG.add(arr([-S.padx-18,-S.yface-2,(S.zpin+S.zleg)/2],[-S.padx-18,-S.yface-2,S.zpin],0x1a4fd1,4));datG.add(arr([-S.padx-18,-S.yface-2,(S.zpin+S.zleg)/2],[-S.padx-18,-S.yface-2,S.zleg],0x1a4fd1,4));
   tag(`edge distance ${ed} mm, fixed by the ledge`,"#1a4fd1",[-S.padx-60,-S.yface-2,S.zleg-12]);
@@ -323,8 +325,8 @@ function place(kind,Rm){
 function modPoint(){const Rm=R(),s=lay.mod,th=thetaAt(s);return isFinite(Rm)?new THREE.Vector3(Rm*Math.sin(th),Rm-Rm*Math.cos(th),M.zpin):new THREE.Vector3(s,0,M.zpin)}
 const qty=(p,l)=>({seg:1,hole:l.hl.length,station:l.stn.length,foot:l.stn.length,yslide:l.stn.length,spin:l.spin.length,base:l.bases.length,module:1,index:1}[p.kind]);
 
-const STEPVIS=[["clevis","tube","column","datum_tang","pin_top","base_module","station_foot","y_carriage","yaw_plate","z_rail","z_slide","float_tang"],["tang","pin_bot"],[],["sled","slip_bushing","anvil","bridge","pitch_rail","index_head","index_pin"],["drill"],[],[],["hl_pin","hl_collar"]];
-const MODIDS=["sled","slip_bushing","anvil","bridge","drill","pitch_rail","index_head","index_pin"];
+const STEPVIS=[["clevis","tube","column","datum_tang","pin_top","base_module","station_foot","y_carriage","yaw_plate","z_rail","z_slide","float_tang"],["tang","pin_bot"],[],["sled","slip_bushing","anvil","bridge","pitch_rail","index_head","index_pin","z_ledge_sled","z_ledge_far"],["drill"],[],[],["hl_pin","hl_collar"]];
+const MODIDS=["sled","slip_bushing","anvil","bridge","drill","pitch_rail","index_head","index_pin","z_ledge_sled","z_ledge_far"];
 function vis(id){
   if(id==="keepout")return st.keep&&!st.hidden.clevis&&(st.step<0||st.step<7);
   if(st.hidden[id])return false;
@@ -351,7 +353,7 @@ function update(){
   }
   rigid(lay.mod,[0,0,0],Rm,loopLine.matrix);loopLine.matrixWorldNeedsUpdate=true;
   loopLine.visible=st.loop&&st.ex===0&&vis("sled")&&!solo&&!st.plf;
-  if(datG){rigid(lay.mod,[0,0,0],Rm,datG.matrix);datG.matrixWorldNeedsUpdate=true;datIdx.position.x=flightAt(lay.mod)-lay.mod;datG.visible=st.dat&&st.ex===0&&vis("sled")&&!solo&&!st.plf}
+  if(datG){rigid(lay.mod,[0,0,0],Rm,datG.matrix);datG.matrixWorldNeedsUpdate=true;datIdx.position.x=flightAt(lay.mod)-lay.mod;datG.visible=st.dat&&st.ex===0&&vis("sled")&&!solo&&!st.plf&&!st.hidden.z_ledge_sled}
   if(axesG){rigid(-lay.L/2,[0,-170,(M.baseTop??-83)+1],Rm,axesG.matrix);axesG.matrixWorldNeedsUpdate=true;axesG.visible=st.axes&&!solo}
   if(st.sec&&!solo){const th=thetaAt(lay.mod),n=new THREE.Vector3(-Math.cos(th),-Math.sin(th),0);clip.normal.copy(n);clip.constant=-n.dot(modPoint())}
   else{clip.normal.set(-1,0,0);clip.constant=1e9}
