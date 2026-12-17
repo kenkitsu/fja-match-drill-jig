@@ -155,7 +155,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <p class="lead">The jig locates both extrusions only through their PLF clevis interfaces, using tooling tangs that copy the PLF frame blade, closes every drilling load in a short loop through the lug band, and never touches the notch zone. One drill module works at every radius; only the interface stations move, set from a recipe.</p>
 <nav class="toc"><a href="#n-sec">Cross-section</a><a href="#n-hold">Holding the joint</a><a href="#n-proc">Process</a><a href="#n-len">Length up to 7.5 m</a><a href="#n-mod">Module datum and pitch</a><a href="#n-bench">Station on the bench</a><a href="#n-rad">Radius recipe</a><a href="#n-beds">Fixed beds vs adjustable</a><a href="#n-notch">Notch rules</a><a href="#n-parts">Parts</a><a href="#n-open">Open questions</a></nav>
 </section>
-<section id="n-axes"><h2>Axes</h2><p>The Axes button shows the model axes at the start of the part. X runs along the part (tangent to the arc), Y runs radially through the clevis, along the drill axis, towards the ring centre, and Z points up, with Z = 0 at the bottom of the tang member and the profile 127 mm (5.00 in) tall. All millimetres in the STEP files and tables use these axes.</p></section>
+<section id="n-axes"><h2>Axes</h2><p>The Axes button shows the model axes on the base plate, beside the start of the part and clear of the profiles; they turn with the part on curved setups. X runs along the part (tangent to the arc), Y runs radially through the clevis, along the drill axis, towards the ring centre, and Z points up, with Z = 0 at the bottom of the tang member and the profile 127 mm (5.00 in) tall. All millimetres in the STEP files and tables use these axes.</p></section>
 <section id="n-sec"><h2>Cross-section</h2><p>Both members end in clevis-type PLF interfaces, like the hollow-form FJA in EBAD's photo: the PLF frame blade goes into a 0.95 in slot and is pinned through. In the jig, tooling tangs that copy that blade take its place. Between them, the clevis member sits on top with an open slot reaching up to the shoulders. The slot above the tang is the expanding-tube cavity, and its walls carry the notches: that band is the keep-out. The tang enters from below and the pins pass low through legs and tang, so all jig contact sits in the lug band under the cavity.</p><div class="secfig"><svg id="secSvg" role="img" aria-label="FJA cross-section with jig contact zones"></svg></div></section>
 <section id="n-hold"><h2>Holding the joint</h2><ul class="cols" id="holdL"></ul></section>
 <section id="n-proc"><h2>Process</h2><ol class="proc" id="procL"></ol></section>
@@ -264,12 +264,12 @@ async function load(){
   axesG=new THREE.Group();axesG.matrixAutoUpdate=false;
   const label=(t,col)=>{const c=document.createElement("canvas"),g=c.getContext("2d");c.width=320;c.height=96;g.font="700 52px Inter,system-ui,sans-serif";
     const w=Math.min(320,g.measureText(t).width+28);g.fillStyle="rgba(255,255,255,.9)";g.fillRect(0,12,w,72);g.fillStyle=col;g.fillText(t,14,66);
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true,sizeAttenuation:false}));sp.renderOrder=999;sp.scale.set(.075,.0225,1);sp.center.set(0,.5);return sp};
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true,sizeAttenuation:false}));sp.renderOrder=999;sp.scale.set(.06,.018,1);sp.center.set(0,.5);return sp};
   for(const [d,col,hex,t] of [[[1,0,0],"#d11a1a",0xd11a1a,"X  part"],[[0,1,0],"#0a8a3a",0x0a8a3a,"Y  radial"],[[0,0,1],"#1a4fd1",0x1a4fd1,"Z  up"]]){
-    const v=new THREE.Vector3(...d),a=new THREE.ArrowHelper(v,new THREE.Vector3(),500,hex,60,28);
+    const v=new THREE.Vector3(...d),a=new THREE.ArrowHelper(v,new THREE.Vector3(),200,hex,32,16);
     a.traverse(o=>{if(o.material){o.material.depthTest=false;o.material.transparent=true}o.renderOrder=998});axesG.add(a);
-    const sp=label(t,col);sp.position.copy(v.clone().multiplyScalar(515));axesG.add(sp)}
-  const org=new THREE.Mesh(new THREE.SphereGeometry(8,16,12),new THREE.MeshBasicMaterial({color:0x111111,depthTest:false}));org.renderOrder=998;axesG.add(org);
+    const sp=label(t,col);sp.position.copy(v.clone().multiplyScalar(212));axesG.add(sp)}
+  const org=new THREE.Mesh(new THREE.SphereGeometry(5,16,12),new THREE.MeshBasicMaterial({color:0x111111,depthTest:false}));org.renderOrder=998;axesG.add(org);
   assy.add(axesG);
   $("load").remove();
   plist();steps();dlA();notes();
@@ -336,7 +336,7 @@ function update(){
   }
   rigid(lay.mod,[0,0,0],Rm,loopLine.matrix);loopLine.matrixWorldNeedsUpdate=true;
   loopLine.visible=st.loop&&st.ex===0&&vis("sled")&&!solo&&!st.plf;
-  if(axesG){rigid(-lay.L/2-80,[0,0,0],Rm,axesG.matrix);axesG.matrixWorldNeedsUpdate=true;axesG.visible=st.axes&&!solo}
+  if(axesG){rigid(-lay.L/2,[0,-170,(M.baseTop??-83)+1],Rm,axesG.matrix);axesG.matrixWorldNeedsUpdate=true;axesG.visible=st.axes&&!solo}
   if(st.sec&&!solo){const th=thetaAt(lay.mod),n=new THREE.Vector3(-Math.cos(th),-Math.sin(th),0);clip.normal.copy(n);clip.constant=-n.dot(modPoint())}
   else{clip.normal.set(-1,0,0);clip.constant=1e9}
   $("lO").textContent=(st.L/10).toFixed(1)+" m";

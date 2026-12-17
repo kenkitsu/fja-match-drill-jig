@@ -403,6 +403,6 @@ for L, R, nm, lab, only in [(L_MAX, None, f"ASSY_straight_{L_MAX:.0f}mm", f"Jig 
     if os.path.exists(f"{OUT}/step/{nm}.step"): assys.append([lab, nm + ".step"])
 
 json.dump(dict(sec=dict(clevis=CLEVIS, tang=TANG, tt=[TT, Z_PCT + 1.4, 129, -2, Z_PCB - 1.4], zbt=Z_BT, zbb=Z_BB, zpin=Z_PIN, zc=ZC, cav=[Z_CAV0, Z_CAV1]), geoms=geoms, parts=cat, assemblies=assys, seg=SEG, pitch=PITCH, zpin=Z_PIN,
-               base=[BASE_L, BASE_W], stationPitch=STATION_PITCH, lmax=L_MAX),
+               base=[BASE_L, BASE_W], baseTop=BASE_TOP, stationPitch=STATION_PITCH, lmax=L_MAX),
           open(f"{OUT}/model.json", "w"), separators=(",", ":"))
 print("ok")
